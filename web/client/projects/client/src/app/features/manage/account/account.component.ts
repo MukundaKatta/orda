@@ -32,7 +32,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCardModule } from '@angular/material/card';
-import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -58,6 +58,7 @@ import { AccountCorrectionDialogComponent } from '@orda.features/manage/account/
 import { DepositHistoryDialogComponent } from '@orda.features/manage/account/dialogs/deposit-history-dialog/deposit-history-dialog.component';
 import { MatDivider } from '@angular/material/divider';
 import { ComponentType } from '@angular/cdk/portal';
+import { AccountDepositDialogComponent } from './dialogs/single-deposit-dialog/single-deposit.component';
 
 export enum HistoryAction {
   Debit = 0,
@@ -106,11 +107,11 @@ export enum DepositType {
                   mat-flat-button
                   color="primary"
                   class="h-[56px] !rounded-lg"
-                  (click)="selection.selected.length > 0 ? selectionDeposit() : groupDeposit()"
+                  (click)="selection.selected.length > 0 ? multiSelectDeposit() : groupDeposit()"
                 >
                   @if (selection.selected.length > 0) {
                     <ng-container matButtonIcon>
-                      <mat-icon>add_card</mat-icon> Auswahl ({{ selection.selected.length }})
+                      <mat-icon>add_card</mat-icon> Mehrfachbuchung ({{ selection.selected.length }})
                     </ng-container>
                   } @else {
                     <ng-container matButtonIcon>
@@ -216,7 +217,7 @@ export enum DepositType {
                         </button>
 
                         <mat-menu #menu="matMenu">
-                          <button mat-menu-item (click)="deposit(row)">
+                          <button mat-menu-item (click)="singleSelectDeposit(row)">
                             <mat-icon>add_circle</mat-icon> <span>Aufbuchen</span>
                           </button>
                           <button mat-menu-item (click)="correction(row)">
@@ -305,8 +306,8 @@ export enum DepositType {
                         <mat-icon>more_vert</mat-icon>
                       </button>
                       <mat-menu #desktopMenu="matMenu">
-                        <button mat-menu-item (click)="deposit(row)">
-                          <mat-icon>add_circle</mat-icon> <span>Aufbuchen</span>
+                        <button mat-menu-item (click)="singleSelectDeposit(row)">
+                          <mat-icon>add_circle</mat-icon> <span>Einzelbuchung</span>
                         </button>
                         <button mat-menu-item (click)="correction(row)">
                           <mat-icon>edit_note</mat-icon> <span>Korrektur</span>
@@ -367,12 +368,14 @@ export enum DepositType {
     `
       :host {
         display: block;
-        height: 100%;
+        height: 100%;        
       }
-      ::ng-deep .density-compact .mat-mdc-form-field-flex {
+
+      :host ::ng-deep .density-compact .mat-mdc-form-field-flex {
         height: 48px !important;
         align-items: center !important;
       }
+
       .fab-bottom-right {
         position: fixed;
         bottom: 2rem;
@@ -472,11 +475,11 @@ export class AccountComponent extends EntityManager<Account> {
 
   // --- Deposit / Actions ---
 
-  deposit(acc: Account) {
+  singleSelectDeposit(acc: Account) {
     this.openDialog(AccountDepositDialogComponent, acc).subscribe(() => this.accounts.reload());
   }
 
-  selectionDeposit() {
+  multiSelectDeposit() {
     this.openDialog(MultiAccountDepositDialogComponent, this.selection.selected).subscribe(
       (res) => {
         if (res) {
@@ -634,93 +637,6 @@ export class AccountDialogComponent {
   }
 }
 
-// ---------------------------------------------------------
-// COMPONENT 3: Single Deposit Dialog
-// ---------------------------------------------------------
-
-@Component({
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatButtonToggleModule,
-    OrdaCurrencyPipe,
-  ],
-  template: `
-    <h2 mat-dialog-title>Buchung</h2>
-    <mat-dialog-content>
-      <form [formGroup]="form" class="flex flex-col gap-4 pt-2">
-        <mat-button-toggle-group
-          formControlName="amountToggle"
-          class="flex flex-wrap"
-          (change)="onToggleChange($event)"
-        >
-          @for (val of DEPOSIT_VALUES; track val) {
-            <mat-button-toggle [value]="val">{{ val * 100 | currency }}</mat-button-toggle>
-          }
-          <mat-button-toggle [value]="-1">Eigen</mat-button-toggle>
-        </mat-button-toggle-group>
-
-        @if (isCustomAmount()) {
-          <mat-form-field appearance="outline">
-            <mat-label>Betrag in €</mat-label>
-            <input matInput type="number" formControlName="customAmount" />
-          </mat-form-field>
-        }
-
-        <mat-form-field appearance="outline">
-          <mat-label>Kommentar</mat-label>
-          <input matInput formControlName="reason" placeholder="z.B. Barzahlung" />
-        </mat-form-field>
-      </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Abbrechen</button>
-      <button mat-flat-button color="primary" (click)="submit()" [disabled]="form.invalid">
-        Buchen
-      </button>
-    </mat-dialog-actions>
-  `,
-})
-export class AccountDepositDialogComponent {
-  private accountService = inject(AccountService);
-  private dialogRef = inject(MatDialogRef<AccountDepositDialogComponent>);
-  private data = inject<Account>(MAT_DIALOG_DATA);
-
-  DEPOSIT_VALUES = DEPOSIT_VALUES;
-  isCustomAmount = computed(() => this.form.controls.amountToggle.value === -1);
-
-  form = new FormGroup({
-    amountToggle: new FormControl<number | null>(null, Validators.required),
-    customAmount: new FormControl<number | null>(null),
-    reason: new FormControl('Barzahlung', Validators.required),
-  });
-
-  onToggleChange(event: MatButtonToggleChange) {
-    if (event.value !== -1) {
-      this.form.controls.customAmount.setValue(null);
-    }
-  }
-
-  submit() {
-    const { amountToggle, customAmount, reason } = this.form.getRawValue();
-    const finalAmount = amountToggle === -1 ? customAmount : amountToggle;
-
-    if (!finalAmount || finalAmount <= 0) return;
-
-    this.accountService
-      .deposit(this.data.id!, {
-        amount: finalAmount * 100, // Convert to cents
-        history_action: HistoryAction.Deposit,
-        deposit_type: DepositType.Free,
-        reason: reason || '',
-      })
-      .subscribe((res) => this.dialogRef.close(res));
-  }
-}
 
 // ---------------------------------------------------------
 // COMPONENT 4: Multi Deposit Dialog

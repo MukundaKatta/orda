@@ -41,9 +41,7 @@
 		"strictInjectionParameters": true,
 		"strictInputAccessModifiers": true,
 		"strictTemplates": true,
-		"fullTemplateTypeCheck": true,
 		"strictOutputEventTypes": true,
-		"experimentalDecorators": true
 	},
 	"include": ["projects/**/*.ts", "projects/**/*.html", "projects/**/*.scss"],
 	"exclude": ["node_modules", "dist", "e2e"]

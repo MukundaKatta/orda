@@ -93,8 +93,8 @@ import { Router } from '@angular/router';
     }
 
     mat-card {
-      height: 18rem;
-      width: 22rem;
+      height: min-content;
+      width: 30rem;
     }
 
     .mat-mdc-card-header {
