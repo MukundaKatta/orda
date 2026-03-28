@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>Buchung</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="flex flex-col gap-4 pt-2">
+    <div class="flex justify-center">
+      <mat-button-toggle-group formControlName="amountToggle" class="flex flex-wrap">
+        @for (val of depositValues; track val) {
+          <mat-button-toggle [value]="val">
+            {{ val * 100 | currency }}
+          </mat-button-toggle>
+        }
+        <mat-button-toggle [value]="-1">Betrag</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    @if (isCustomAmount()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Betrag in €</mat-label>
+        <input matInput type="number" formControlName="customAmount" />
+
+        @if (form.controls.customAmount.hasError('required')) {
+          <mat-error>Betrag ist erforderlich</mat-error>
+        }
+
+        @if (form.controls.customAmount.hasError('min')) {
+          <mat-error>Betrag muss größer als 0 sein</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Kommentar</mat-label>
+      <input matInput formControlName="reason" placeholder="z.B. Barzahlung" />
+
+      @if (form.controls.reason.hasError('required')) {
+        <mat-error>Kommentar ist erforderlich</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Abbrechen</button>
+  <button mat-flat-button color="primary" (click)="submit()" [disabled]="form.invalid">
+    Buchen
+  </button>
+</mat-dialog-actions>

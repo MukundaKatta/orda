@@ -12,12 +12,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { AccountService } from '@orda.features/data-access/services/account/account.service';
 import { DialogTemplateComponent } from '@orda.shared/components/dialog/dialog-template.component';
 import { Account } from '@orda.core/models/account';
+interface CorrectionForm {
+  new_balance: FormControl<number | null>;
+  reason: FormControl<string>;
+}
 
 @Component({
+  standalone: true,
   imports: [
     MatDialogModule,
     MatInput,
-    FormsModule,
     MatFormFieldModule,
     FormsModule,
     ReactiveFormsModule,
@@ -27,26 +31,51 @@ import { Account } from '@orda.core/models/account';
     <orda-dialog-template
       [customTemplate]="template"
       [form]="formGroup"
-      [title]="'Korrektur Kontostand'"
+      [title]="'Kontostand korrigieren'"
       (submitClick)="submit()"
-      [canSubmit]="
-        formGroup.valid &&
-        formGroup.value.new_balance !== undefined &&
-        formGroup.value.new_balance !== null &&
-        formGroup.value.new_balance > 0 &&
-        formGroup.value.new_balance <= 100
-      "
-    ></orda-dialog-template>
+      [canSubmit]="formGroup.valid"
+    />
+
     <ng-template #template>
-      <mat-dialog-content>
-        <form [formGroup]="formGroup" class="form-container">
-          <mat-form-field>
-            <mat-label>Betrag in €</mat-label>
-            <input matInput type="number" formControlName="new_balance" />
+      <mat-dialog-content class="px-1 pt-2">
+        <form [formGroup]="formGroup" class="flex flex-col gap-4 min-w-[220px] sm:min-w-[280px]">
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Neuer Kontostand in €</mat-label>
+            
+            <input
+              matInput
+              type="number"
+              formControlName="new_balance"
+              placeholder="z. B. 12,50"
+              min="1"
+              max="100"
+              step="1"
+            />
+
+            @if (formGroup.controls.new_balance.hasError('required')) {
+              <mat-error>Betrag ist erforderlich.</mat-error>
+            }
+            @if (formGroup.controls.new_balance.hasError('min')) {
+              <mat-error>Betrag muss größer als 0 sein.</mat-error>
+            }
+            @if (formGroup.controls.new_balance.hasError('max')) {
+              <mat-error>Betrag darf maximal 100 € sein.</mat-error>
+            }
           </mat-form-field>
-          <mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-full">
             <mat-label>Grund</mat-label>
-            <input matInput type="string" formControlName="reason" />
+            <input
+              matInput
+              formControlName="reason"
+              placeholder="z. B. Anfangsbestand korrigiert"
+              maxlength="120"
+            />
+            <mat-hint align="end">{{ formGroup.controls.reason.value.length }}/120</mat-hint>
+
+            @if (formGroup.controls.reason.hasError('required')) {
+              <mat-error>Bitte einen Grund angeben.</mat-error>
+            }
           </mat-form-field>
         </form>
       </mat-dialog-content>
@@ -55,22 +84,28 @@ import { Account } from '@orda.core/models/account';
   styleUrl: './account-correction-dialog.component.scss',
 })
 export class AccountCorrectionDialogComponent extends DialogTemplateComponent<Account> {
-  accountService = inject(AccountService);
-  formGroup = new FormGroup({
-    new_balance: new FormControl(undefined, [Validators.required, Validators.min(0)]),
-    reason: new FormControl('', [Validators.required]),
+  private readonly accountService = inject(AccountService);
+
+  readonly formGroup = new FormGroup<CorrectionForm>({
+    new_balance: new FormControl<number | null>(null, {
+      validators: [Validators.required, Validators.min(0.01), Validators.max(100)],
+    }),
+    reason: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
-  constructor() {
-    super();
-  }
+  submit(): void {
+    if (this.formGroup.invalid) return;
 
-  public submit = () => {
+    const { new_balance, reason } = this.formGroup.getRawValue();
+
     this.accountService
       .correct(this.inputData.id ?? '', {
-        new_balance: Number(((this.formGroup.value.new_balance ?? 0) * 100).toFixed(0)),
-        reason: this.formGroup.value.reason ?? '',
+        new_balance: Math.round((new_balance ?? 0) * 100),
+        reason,
       })
       .subscribe(this.closeObserver);
-  };
+  }
 }
