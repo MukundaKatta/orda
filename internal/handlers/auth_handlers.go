@@ -70,71 +70,105 @@ func (h *AuthHandlers) Login(c *fiber.Ctx) error {
 }
 
 func (h *AuthHandlers) Session(c *fiber.Ctx) error {
-	sess, err := h.sessionStore.Get(c)
-	if err != nil {
+	sess := c.Locals("session")
+	if sess == nil {
 		return c.SendStatus(fiber.StatusNoContent)
 	}
 
-	userID := sess.Get("userid")
+	// Type assert to session.Session
+	sessObj, ok := sess.(*session.Session)
+	if !ok {
+		return c.SendStatus(fiber.StatusNoContent)
+	}
+
+	userID := sessObj.Get("userid")
 	if userID == nil {
 		return c.SendStatus(fiber.StatusUnauthorized)
 	}
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"username": sess.Get("username"),
-		"role":     sess.Get("role"),
-		"roleid":   sess.Get("roleid"),
+		"username": sessObj.Get("username"),
+		"role":     sessObj.Get("role"),
+		"roleid":   sessObj.Get("roleid"),
 	})
 }
 
 func (h *AuthHandlers) Logout(c *fiber.Ctx) error {
-	session, err := h.sessionStore.Get(c)
-	if err != nil {
+	sess := c.Locals("session")
+	if sess == nil {
+		return c.SendStatus(fiber.StatusNoContent)
+	}
+
+	// Type assert to session.Session
+	sessObj, ok := sess.(*session.Session)
+	if !ok {
+		return c.SendStatus(fiber.StatusNoContent)
+	}
+
+	if err := sessObj.Destroy(); err != nil {
 		return c.SendStatus(fiber.StatusInternalServerError)
 	}
-	if err := session.Destroy(); err != nil {
-		return c.SendStatus(fiber.StatusInternalServerError)
-	}
+
 	c.ClearCookie("session_id")
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
 func (h *AuthHandlers) RequireAuth(c *fiber.Ctx) error {
-	sess, err := h.sessionStore.Get(c)
-	if err != nil {
+	// Use pre-loaded session from middleware instead of reloading from storage
+	sess := c.Locals("session")
+	if sess == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	userID := sess.Get("userid")
+	// Type assert to session.Session
+	sessObj, ok := sess.(*session.Session)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	userID := sessObj.Get("userid")
 	if userID == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
+
+	// Cache auth data in locals for use in middleware chain
 	c.Locals("userid", userID)
+	c.Locals("username", sessObj.Get("username"))
+	c.Locals("role", sessObj.Get("role"))
+	c.Locals("roleid", sessObj.Get("roleid"))
 	return c.Next()
 }
 
 func (h *AuthHandlers) RequireRole(role string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-
-		userID := c.Locals("userid").(string)
-		user, err := h.userService.GetUserById(c.Context(), userID)
-		if err != nil {
+		// Get user role from session (cached from RequireAuth)
+		userRole := c.Locals("role")
+		if userRole == nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "User not found",
+				"error": "Unauthorized",
 			})
 		}
-		// Check if user has required role
-		if user.Role != role {
+
+		userRoleStr, ok := userRole.(string)
+		if !ok {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"error": "Unauthorized",
+			})
+		}
+
+		// Check if user has required role (no database query needed)
+		if userRoleStr != role {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Insufficient permissions",
 			})
 		}
 
-		// fmt.Printf("User %s (%s) has required role %s\n", user.Username, user.Role, role)
 		return c.Next()
 	}
 }
