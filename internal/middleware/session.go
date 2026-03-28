@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2/middleware/session"
-	"github.com/gofiber/storage/mysql/v2"
 	"github.com/google/uuid"
 	"github.com/scharph/orda/internal/config"
 	"gorm.io/gorm"
@@ -24,27 +23,14 @@ type Session struct {
 
 func initSessionConfig() {
 
-	c := config.GetConfig()
-	database := c.Database
-
-	// Initialize custom config
-	storage := mysql.New(mysql.Config{
-		Host:       database.Host,
-		Port:       database.Port,
-		Username:   database.User,
-		Password:   database.Password,
-		Reset:      false,
-		GCInterval: 10 * time.Second,
-	})
-
 	key := "cookie:session_id"
 	if os.Getenv("ENV") == "production" {
 		key = "cookie:__Host-orda-session"
 	}
 
+	// Use default memory storage for sessions
 	Store = session.New(session.Config{
 		Expiration:     time.Hour * 24,
-		Storage:        storage,
 		CookieHTTPOnly: true,
 		CookieSecure:   true,
 		CookieSameSite: config.Cookie_sameSite,
