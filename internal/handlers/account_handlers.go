@@ -88,6 +88,7 @@ func (h *AccountHandlers) Update(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
+	req.Id = c.Params("id")
 	res, err := h.service.Update(c.Context(), req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to update account"})

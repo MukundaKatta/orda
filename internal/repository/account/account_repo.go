@@ -49,6 +49,9 @@ func (r *AccountRepo) Update(ctx context.Context, account domain.Account) (*doma
 		"last_balance":      account.LastBalance,
 		"last_deposit_type": account.LastDepositType,
 		"last_deposit_time": account.LastDepositTime,
+		"firstname":         account.Firstname,
+		"lastname":          account.Lastname,
+		"account_group_id":  account.AccountGroupID,
 	})
 	if res.Error != nil {
 		return nil, res.Error

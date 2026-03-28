@@ -111,7 +111,9 @@ export enum DepositType {
                 >
                   @if (selection.selected.length > 0) {
                     <ng-container matButtonIcon>
-                      <mat-icon>add_card</mat-icon> Mehrfachbuchung ({{ selection.selected.length }})
+                      <mat-icon>add_card</mat-icon> Mehrfachbuchung ({{
+                        selection.selected.length
+                      }})
                     </ng-container>
                   } @else {
                     <ng-container matButtonIcon>
@@ -368,7 +370,7 @@ export enum DepositType {
     `
       :host {
         display: block;
-        height: 100%;        
+        height: 100%;
       }
 
       :host ::ng-deep .density-compact .mat-mdc-form-field-flex {
@@ -630,13 +632,12 @@ export class AccountDialogComponent {
     const payload = { firstname, lastname, groupid: group };
 
     const action$ = this.isEditMode
-      ? this.accountService.update(this.data!.id!, { id: this.data!.id!, ...payload })
+      ? this.accountService.update(this.data!.id, payload)
       : this.accountService.create(payload);
 
     action$.subscribe((res) => this.dialogRef.close(res));
   }
 }
-
 
 // ---------------------------------------------------------
 // COMPONENT 4: Multi Deposit Dialog
