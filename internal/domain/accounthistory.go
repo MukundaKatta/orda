@@ -23,15 +23,15 @@ const (
 type AccountHistory struct {
 	Base
 	Amount         int32
-	AccountID      sql.NullString `gorm:"size:36"`
+	AccountID      sql.NullString `gorm:"size:36;index"`
 	Account        Account
-	AccountGroupID sql.NullString `gorm:"size:36"`
+	AccountGroupID sql.NullString `gorm:"size:36;index"`
 	AccountGroup   AccountGroup
-	HistoryAction  HistoryAction
+	HistoryAction  HistoryAction  `gorm:"index"`
 	DepositType    DepositType
-	TransactionID  sql.NullString `gorm:"size:36"`
+	TransactionID  sql.NullString `gorm:"size:36;index"`
 	Transaction    Transaction
-	UserID         string `gorm:"size:36"`
+	UserID         string         `gorm:"size:36;index"`
 	User           User
 	Reason         string
 }

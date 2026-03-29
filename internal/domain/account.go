@@ -29,7 +29,7 @@ type Account struct {
 	Lastname        string
 	MainBalance     int32
 	CreditBalance   int32
-	AccountGroupID  string `gorm:"size:36"`
+	AccountGroupID  string `gorm:"size:36;index"`
 	LastDeposit     int32
 	LastDepositType DepositType
 	LastDepositTime sql.NullTime
