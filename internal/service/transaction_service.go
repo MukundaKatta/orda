@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"sync"
 	"time"
 
 	"github.com/scharph/orda/internal/database"
@@ -14,7 +13,6 @@ import (
 )
 
 type TransactionService struct {
-	mu             sync.Mutex
 	repo           ports.ITransactionRepository
 	itemRepo       ports.ITransactionItemRepository
 	productRepo    ports.IProductRepository
@@ -33,8 +31,6 @@ func NewTransactionService(tr ports.ITransactionRepository, tir ports.ITransacti
 var _ ports.ITransactionService = (*TransactionService)(nil)
 
 func (s *TransactionService) Create(ctx context.Context, userid string, t ports.TransactionRequest) (*ports.TransactionResponse, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	productIds := util.MapSlice(t.Items, func(i ports.ItemRequest) string {
 		return i.Id
 	})
@@ -78,8 +74,6 @@ func (s *TransactionService) Create(ctx context.Context, userid string, t ports.
 }
 
 func (s *TransactionService) CreateWithAccount(ctx context.Context, userid string, req ports.TransactionRequest) (*ports.TransactionResponse, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	// Products
 	productIds := util.MapSlice(req.Items, func(i ports.ItemRequest) string {
 		return i.Id
