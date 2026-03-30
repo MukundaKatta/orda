@@ -9,8 +9,8 @@ import (
 )
 
 type Base struct {
-	ID        string `gorm:"size:36;primary_key"`
-	CreatedAt time.Time
+	ID        string         `gorm:"size:36;primary_key"`
+	CreatedAt time.Time      `gorm:"index"`
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 }

@@ -26,7 +26,7 @@ type Product struct {
 	Name           string
 	Desc           string
 	Price          int32        `gorm:"default:0"`
-	ProductGroupID string       `gorm:"size:36;not null"`
+	ProductGroupID string       `gorm:"size:36;not null;index"`
 	ProductGroup   ProductGroup `gorm:"foreignKey:ProductGroupID;references:ID"`
 	Active         bool         `gorm:"default:false"`
 	Views          []View       `gorm:"many2many:view_products"`

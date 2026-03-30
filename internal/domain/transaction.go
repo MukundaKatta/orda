@@ -16,14 +16,14 @@ const (
 type Transaction struct {
 	Base
 	Items         []TransactionItem `gorm:"constraint:OnDelete:CASCADE"`
-	PaymentOption PaymentOption
+	PaymentOption PaymentOption     `gorm:"index"`
 	Total         int32
 	TotalCredit   int32
-	UserID        string         `gorm:"size:36"`
+	UserID        string         `gorm:"size:36;index"`
 	User          User           `gorm:"foreignKey:UserID"`
-	AccountID     sql.NullString `gorm:"size:36"`
+	AccountID     sql.NullString `gorm:"size:36;index"`
 	Account       Account        `gorm:"foreignKey:AccountID"`
-	ViewID        string         `gorm:"size:36"`
+	ViewID        string         `gorm:"size:36;index"`
 	View          View           `gorm:"foreignKey:ViewID"`
 }
 
