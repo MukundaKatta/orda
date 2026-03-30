@@ -171,6 +171,12 @@ func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, e
 	if err != nil {
 		return nil, err
 	}
+
+	groupNames := make(map[string]string, len(groups))
+	for _, g := range groups {
+		groupNames[g.ID] = g.Name
+	}
+
 	var res []ports.AccountResponse
 	for _, a := range accounts {
 		res = append(res, ports.AccountResponse{
@@ -179,7 +185,7 @@ func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, e
 			Lastname:        a.Lastname,
 			MainBalance:     a.MainBalance,
 			CreditBalance:   a.CreditBalance,
-			Group:           getGroupName(groups, a.AccountGroupID),
+			Group:           groupNames[a.AccountGroupID],
 			GroupId:         a.AccountGroupID,
 			LastDeposit:     a.LastDeposit,
 			LastDepostType:  a.LastDepositType,
@@ -367,11 +373,3 @@ func (s *AccountService) Delete(ctx context.Context, id string) (bool, error) {
 	return s.repo.Delete(ctx, id)
 }
 
-// util
-func getGroupName(groups []domain.AccountGroup, groupId string) string {
-	m := make(map[string]domain.AccountGroup)
-	for _, group := range groups {
-		m[group.ID] = group
-	}
-	return m[groupId].Name
-}
