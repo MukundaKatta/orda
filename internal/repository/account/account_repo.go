@@ -25,12 +25,24 @@ func (r *AccountRepo) Create(ctx context.Context, acc ...domain.Account) ([]doma
 	return acc, nil
 }
 
-func (r *AccountRepo) Read(ctx context.Context) ([]domain.Account, error) {
+func (r *AccountRepo) Read(ctx context.Context, limit, offset int) ([]domain.Account, error) {
 	var accounts []domain.Account
-	if err := r.db.Find(&accounts).Error; err != nil {
+	q := r.db.WithContext(ctx)
+	if limit > 0 {
+		q = q.Limit(limit).Offset(offset)
+	}
+	if err := q.Find(&accounts).Error; err != nil {
 		return nil, err
 	}
 	return accounts, nil
+}
+
+func (r *AccountRepo) Count(ctx context.Context) (int64, error) {
+	var total int64
+	if err := r.db.WithContext(ctx).Model(&domain.Account{}).Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (r *AccountRepo) ReadById(ctx context.Context, id string) (*domain.Account, error) {

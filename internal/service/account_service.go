@@ -165,21 +165,32 @@ func (s *AccountService) Create(ctx context.Context, creator_id string, req ...p
 	return nil, nil
 }
 
-func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, error) {
-	groups, _ := s.groupRepo.Read(ctx)
-	accounts, err := s.repo.Read(ctx)
+func (s *AccountService) GetAll(ctx context.Context, limit, offset int) (*ports.PagedAccountResponse, error) {
+	total, err := s.repo.Count(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var res []ports.AccountResponse
+
+	groups, _ := s.groupRepo.Read(ctx)
+	accounts, err := s.repo.Read(ctx, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	groupNames := make(map[string]string, len(groups))
+	for _, g := range groups {
+		groupNames[g.ID] = g.Name
+	}
+
+	data := make([]ports.AccountResponse, 0, len(accounts))
 	for _, a := range accounts {
-		res = append(res, ports.AccountResponse{
+		data = append(data, ports.AccountResponse{
 			Id:              a.ID,
 			Firstname:       a.Firstname,
 			Lastname:        a.Lastname,
 			MainBalance:     a.MainBalance,
 			CreditBalance:   a.CreditBalance,
-			Group:           getGroupName(groups, a.AccountGroupID),
+			Group:           groupNames[a.AccountGroupID],
 			GroupId:         a.AccountGroupID,
 			LastDeposit:     a.LastDeposit,
 			LastDepostType:  a.LastDepositType,
@@ -187,7 +198,12 @@ func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, e
 			LastBalance:     a.LastBalance,
 		})
 	}
-	return res, nil
+	return &ports.PagedAccountResponse{
+		Data:   data,
+		Total:  total,
+		Limit:  limit,
+		Offset: offset,
+	}, nil
 }
 
 func (s *AccountService) GetById(ctx context.Context, id string) (*ports.AccountResponse, error) {
@@ -365,13 +381,4 @@ func (s *AccountService) GetAccountHistory(ctx context.Context, accountid string
 
 func (s *AccountService) Delete(ctx context.Context, id string) (bool, error) {
 	return s.repo.Delete(ctx, id)
-}
-
-// util
-func getGroupName(groups []domain.AccountGroup, groupId string) string {
-	m := make(map[string]domain.AccountGroup)
-	for _, group := range groups {
-		m[group.ID] = group
-	}
-	return m[groupId].Name
 }

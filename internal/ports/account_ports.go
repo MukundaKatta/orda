@@ -74,9 +74,17 @@ type AccountGroupResponse struct {
 	Accounts []AccountResponse `json:"accounts,omitempty"`
 }
 
+type PagedAccountResponse struct {
+	Data   []AccountResponse `json:"data"`
+	Total  int64             `json:"total"`
+	Limit  int               `json:"limit"`
+	Offset int               `json:"offset"`
+}
+
 type IAccountRepository interface {
 	Create(ctx context.Context, acc ...domain.Account) ([]domain.Account, error)
-	Read(ctx context.Context) ([]domain.Account, error)
+	Read(ctx context.Context, limit, offset int) ([]domain.Account, error)
+	Count(ctx context.Context) (int64, error)
 	ReadById(ctx context.Context, id string) (*domain.Account, error)
 	Update(ctx context.Context, account domain.Account) (*domain.Account, error)
 	UpdateMany(ctx context.Context, accounts []domain.Account) ([]domain.Account, error)
@@ -103,7 +111,7 @@ type IAccountService interface {
 
 	// Account
 	Create(ctx context.Context, creator_id string, req ...AccountRequest) ([]*AccountGroupResponse, error)
-	GetAll(ctx context.Context) ([]AccountResponse, error)
+	GetAll(ctx context.Context, limit, offset int) (*PagedAccountResponse, error)
 	GetById(ctx context.Context, id string) (*AccountResponse, error)
 	Update(ctx context.Context, req AccountRequest) (*AccountResponse, error)
 	GetGroupAccounts(ctx context.Context, id string) ([]AccountResponse, error)

@@ -5,6 +5,8 @@ import (
 	"github.com/scharph/orda/internal/ports"
 )
 
+const defaultPageLimit = 100
+
 type AccountHandlers struct {
 	service ports.IAccountService
 }
@@ -60,14 +62,19 @@ func (h *AccountHandlers) CreateMany(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetAll(c *fiber.Ctx) error {
-	res, err := h.service.GetAll(c.Context())
+	limit := c.QueryInt("limit", defaultPageLimit)
+	offset := c.QueryInt("offset", 0)
+	if limit < 0 {
+		limit = defaultPageLimit
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	res, err := h.service.GetAll(c.Context(), limit, offset)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get accounts"})
 	}
-	if res == nil {
-		return c.Status(fiber.StatusOK).JSON([]string{})
-	}
-
 	return c.Status(fiber.StatusOK).JSON(res)
 }
 
