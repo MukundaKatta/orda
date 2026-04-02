@@ -9,10 +9,11 @@ import { DecimalPipe } from '@angular/common';
 import { PaymentOption, PaymentOptionKeys } from '@orda.features/order/utils/transaction';
 import { keyToNumber } from '@orda.shared/utils/helper';
 import { MatIcon } from '@angular/material/icon';
+import { TopProductsComponent } from './top-products/top-products.component';
 
 @Component({
   selector: 'orda-dashboard',
-  imports: [MetricCardComponent, DecimalPipe, MatIcon],
+  imports: [MetricCardComponent, DecimalPipe, MatIcon, TopProductsComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })

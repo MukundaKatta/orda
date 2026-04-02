@@ -1,0 +1,40 @@
+<div class="top-products">
+  <h3 class="top-products__title">Top 10 Produkte</h3>
+
+  @if (loading()) {
+    <div class="top-products__loading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+  } @else if (topProducts().length === 0) {
+    <div class="top-products__empty">
+      <mat-icon class="text-4xl h-10 w-10 mb-2">search_off</mat-icon>
+      <p>Keine Produkte gefunden.</p>
+    </div>
+  } @else {
+    <table class="top-products__table">
+      <thead>
+        <tr>
+          <th class="col-rank">#</th>
+          <th class="col-product">Produkt</th>
+          <th class="col-qty">Menge</th>
+          <th class="col-amount">Umsatz</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (product of topProducts(); track product.product; let i = $index) {
+          <tr>
+            <td class="col-rank">{{ i + 1 }}</td>
+            <td class="col-product">
+              <span class="product-name">{{ product.product }}</span>
+              @if (product.desc) {
+                <span class="product-desc">{{ product.desc }}</span>
+              }
+            </td>
+            <td class="col-qty">{{ product.total_qty }}</td>
+            <td class="col-amount">{{ product.total_amount | number: '1.2-2' }} &euro;</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
