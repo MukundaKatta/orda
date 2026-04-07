@@ -24,6 +24,19 @@ export interface TransactionQuantities {
   };
 }
 
+export interface ProductForDateRange {
+  product: string;
+  desc: string;
+  total_qty: number;
+  total_amount: number;
+}
+
+export interface ProductsForDateRangeResponse {
+  data: ProductForDateRange[];
+  from: Date;
+  to: Date;
+}
+
 export interface PaymentStats {
   payment_option: number;
   transactions: number;
@@ -104,6 +117,19 @@ export class StatisticsService {
       {
         params,
       },
+    );
+  }
+
+  public getProductsForDateRange(from?: Date, to?: Date) {
+    const params = new HttpParams({
+      fromObject: {
+        ...(from ? { from: formatISOWithOffset(from) } : {}),
+        ...(to ? { to: formatISOWithOffset(to) } : {}),
+      },
+    });
+    return this.httpClient.get<ProductsForDateRangeResponse>(
+      `${this.HOST}${API_ENDPOINTS.STATISTICS}/products`,
+      { params },
     );
   }
 
