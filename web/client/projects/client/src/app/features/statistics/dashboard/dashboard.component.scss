@@ -20,4 +20,8 @@
   & {
     margin: 1.5rem;
   }
+
+  orda-top-products {
+    grid-column: 1 / -1;
+  }
 }
