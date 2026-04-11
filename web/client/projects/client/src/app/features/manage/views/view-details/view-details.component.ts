@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { SelectionModel } from '@angular/cdk/collections';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
 
 // Material Imports
@@ -37,6 +38,7 @@ import { LayoutService } from '@orda.shared/services/layout.service';
     MatChipsModule,
     NavSubHeaderComponent,
     FormsModule,
+    DragDropModule,
   ],
   template: `
     <orda-nav-sub-header [title]="view.value()?.name ?? 'Loading...'" [showBackButton]="true" />
@@ -69,7 +71,11 @@ import { LayoutService } from '@orda.shared/services/layout.service';
 
     <div class="mx-auto max-w-7xl px-3 py-1 sm:px-6 lg:px-8">
       @if (layoutService.isHandset()) {
-        <div class="flex flex-col gap-3 pb-20">
+        <div
+          class="flex flex-col gap-3 pb-20"
+          cdkDropList
+          (cdkDropListDropped)="dropMobile($event)"
+        >
           <div class="flex justify-between items-center px-2 py-1">
             <span class="text-sm text-gray-500">{{ selection.selected.length }} ausgewählt</span>
             <button mat-button (click)="toggleAllRows()">
@@ -79,12 +85,21 @@ import { LayoutService } from '@orda.shared/services/layout.service';
 
           @for (product of dataSource.filteredData; track product.id) {
             <mat-card
+              cdkDrag
               class="card-interactive"
               [class.selected-card]="selection.isSelected(product.id)"
               (click)="selection.toggle(product.id)"
             >
               <div class="flex items-start p-4 gap-3">
-                <div class="pt-1">
+                <mat-icon
+                  cdkDragHandle
+                  class="text-gray-400 cursor-grab mt-1 flex-none"
+                  (click)="$event.stopPropagation()"
+                >
+                  drag_indicator
+                </mat-icon>
+
+                <div class="pt-1 flex-none">
                   <mat-checkbox
                     (click)="$event.stopPropagation()"
                     (change)="$event ? selection.toggle(product.id) : null"
@@ -108,13 +123,10 @@ import { LayoutService } from '@orda.shared/services/layout.service';
                   </p>
                   @if (selection.isSelected(product.id)) {
                     <div class="mt-2 flex items-center gap-2" (click)="$event.stopPropagation()">
-                      <span class="text-xs text-gray-500">Position:</span>
-                      <input
-                        type="number"
-                        class="w-16 px-2 py-1 text-center text-sm border border-gray-300 rounded"
-                        [ngModel]="positionMap().get(product.id) ?? 0"
-                        (ngModelChange)="setPosition(product.id, $event)"
-                      />
+                      <span class="text-xs text-gray-500">Pos:</span>
+                      <span class="text-xs font-medium text-gray-700">
+                        {{ positionMap().get(product.id) ?? 0 }}
+                      </span>
                     </div>
                   }
                 </div>
@@ -137,7 +149,26 @@ import { LayoutService } from '@orda.shared/services/layout.service';
         </button>
       } @else {
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table mat-table [dataSource]="dataSource" class="w-full">
+          <table
+            mat-table
+            [dataSource]="dataSource"
+            class="w-full"
+            cdkDropList
+            (cdkDropListDropped)="dropTable($event)"
+          >
+            <ng-container matColumnDef="drag">
+              <th mat-header-cell *matHeaderCellDef class="w-12"></th>
+              <td mat-cell *matCellDef="let row" class="text-center">
+                <mat-icon
+                  cdkDragHandle
+                  class="text-gray-400 cursor-grab"
+                  (click)="$event.stopPropagation()"
+                >
+                  drag_indicator
+                </mat-icon>
+              </td>
+            </ng-container>
+
             <ng-container matColumnDef="select">
               <th mat-header-cell *matHeaderCellDef class="w-16 text-center">
                 <mat-checkbox
@@ -203,13 +234,14 @@ import { LayoutService } from '@orda.shared/services/layout.service';
             <tr
               mat-row
               *matRowDef="let row; columns: displayedColumns"
+              cdkDrag
               (click)="selection.toggle(row.id)"
               class="hover:bg-blue-50/50 cursor-pointer transition-colors border-b last:border-0"
               [class.bg-blue-50]="selection.isSelected(row.id)"
             ></tr>
 
             <tr class="mat-row" *matNoDataRow>
-              <td class="mat-cell p-8 text-center text-gray-500" colspan="5">
+              <td class="mat-cell p-8 text-center text-gray-500" colspan="6">
                 Keine Ergebnisse für "{{ input.value }}"
               </td>
             </tr>
@@ -244,6 +276,25 @@ import { LayoutService } from '@orda.shared/services/layout.service';
         border-color: #3b82f6; /* blue-500 */
       }
 
+      .cdk-drag-preview {
+        box-sizing: border-box;
+        border-radius: 4px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        background: white;
+      }
+
+      .cdk-drag-placeholder {
+        opacity: 0.3;
+      }
+
+      .cdk-drag-animating {
+        transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+      }
+
+      .cdk-drop-list-dragging .cdk-drag {
+        transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+      }
+
       :host {
         display: block;
         height: 100%;
@@ -252,7 +303,7 @@ import { LayoutService } from '@orda.shared/services/layout.service';
   ],
 })
 export class ViewDetailsComponent {
-  displayedColumns: string[] = ['select', 'name', 'desc', 'group', 'position'];
+  displayedColumns: string[] = ['drag', 'select', 'name', 'desc', 'group', 'position'];
 
   private logger = inject(OrdaLogger);
   private viewService = inject(ViewService);
@@ -342,6 +393,32 @@ export class ViewDetailsComponent {
   setPosition(productId: string, value: number) {
     const map = new Map(this.positionMap());
     map.set(productId, value);
+    this.positionMap.set(map);
+  }
+
+  dropTable(event: CdkDragDrop<AssortmentProduct[]>) {
+    const data = [...this.dataSource.data];
+    moveItemInArray(data, event.previousIndex, event.currentIndex);
+    this.dataSource.data = data;
+    this.recalculatePositions(data);
+  }
+
+  dropMobile(event: CdkDragDrop<AssortmentProduct[]>) {
+    const data = [...this.dataSource.filteredData];
+    moveItemInArray(data, event.previousIndex, event.currentIndex);
+    this.dataSource.data = data;
+    this.recalculatePositions(data);
+  }
+
+  private recalculatePositions(data: AssortmentProduct[]) {
+    const map = new Map(this.positionMap());
+    let pos = 0;
+    for (const product of data) {
+      if (this.selection.isSelected(product.id)) {
+        map.set(product.id, pos);
+        pos++;
+      }
+    }
     this.positionMap.set(map);
   }
 
