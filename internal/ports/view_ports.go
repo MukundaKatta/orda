@@ -27,14 +27,14 @@ type ViewResponse struct {
 type ViewProductRequest struct {
 	ProductID string `json:"product_id" validate:"required"`
 	Color     string `json:"color,omitempty" validate:"iscolor"`
-	Position  int8   `json:"position,omitempty" validate:"gte=0,lte=130"`
+	Position  int8   `json:"position" validate:"gte=-128,lte=127"`
 }
 
 // add views to assortment
 type ProductViewRequest struct {
 	ViewID   string `json:"view_id" validate:"required"`
 	Color    string `json:"color,omitempty" validate:"iscolor"`
-	Position int8   `json:"position,omitempty" validate:"gte=0,lte=130"`
+	Position int8   `json:"position" validate:"gte=-128,lte=127"`
 }
 
 type ViewProductResponse struct {

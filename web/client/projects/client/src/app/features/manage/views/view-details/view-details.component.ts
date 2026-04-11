@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { SelectionModel } from '@angular/cdk/collections';
+import { FormsModule } from '@angular/forms';
 
 // Material Imports
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
@@ -35,6 +36,7 @@ import { LayoutService } from '@orda.shared/services/layout.service';
     MatIconModule,
     MatChipsModule,
     NavSubHeaderComponent,
+    FormsModule,
   ],
   template: `
     <orda-nav-sub-header [title]="view.value()?.name ?? 'Loading...'" [showBackButton]="true" />
@@ -104,6 +106,17 @@ import { LayoutService } from '@orda.shared/services/layout.service';
                   <p class="text-sm text-gray-500 line-clamp-2 mt-1">
                     {{ product.desc || 'Keine Beschreibung' }}
                   </p>
+                  @if (selection.isSelected(product.id)) {
+                    <div class="mt-2 flex items-center gap-2" (click)="$event.stopPropagation()">
+                      <span class="text-xs text-gray-500">Position:</span>
+                      <input
+                        type="number"
+                        class="w-16 px-2 py-1 text-center text-sm border border-gray-300 rounded"
+                        [ngModel]="positionMap().get(product.id) ?? 0"
+                        (ngModelChange)="setPosition(product.id, $event)"
+                      />
+                    </div>
+                  }
                 </div>
               </div>
             </mat-card>
@@ -167,6 +180,21 @@ import { LayoutService } from '@orda.shared/services/layout.service';
               </td>
             </ng-container>
 
+            <ng-container matColumnDef="position">
+              <th mat-header-cell *matHeaderCellDef class="w-24">Position</th>
+              <td mat-cell *matCellDef="let element">
+                @if (selection.isSelected(element.id)) {
+                  <input
+                    type="number"
+                    class="w-16 px-2 py-1 text-center border border-gray-300 rounded"
+                    [ngModel]="positionMap().get(element.id) ?? 0"
+                    (ngModelChange)="setPosition(element.id, $event)"
+                    (click)="$event.stopPropagation()"
+                  />
+                }
+              </td>
+            </ng-container>
+
             <tr
               mat-header-row
               *matHeaderRowDef="displayedColumns; sticky: true"
@@ -181,7 +209,7 @@ import { LayoutService } from '@orda.shared/services/layout.service';
             ></tr>
 
             <tr class="mat-row" *matNoDataRow>
-              <td class="mat-cell p-8 text-center text-gray-500" colspan="4">
+              <td class="mat-cell p-8 text-center text-gray-500" colspan="5">
                 Keine Ergebnisse für "{{ input.value }}"
               </td>
             </tr>
@@ -224,7 +252,7 @@ import { LayoutService } from '@orda.shared/services/layout.service';
   ],
 })
 export class ViewDetailsComponent {
-  displayedColumns: string[] = ['select', 'name', 'desc', 'group'];
+  displayedColumns: string[] = ['select', 'name', 'desc', 'group', 'position'];
 
   private logger = inject(OrdaLogger);
   private viewService = inject(ViewService);
@@ -234,6 +262,7 @@ export class ViewDetailsComponent {
 
   view_id = signal<string>(inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '');
   isSaving = signal(false);
+  positionMap = signal<Map<string, number>>(new Map());
 
   // Resources
   view = rxResource({
@@ -271,6 +300,9 @@ export class ViewDetailsComponent {
       if (existing) {
         this.selection.clear();
         this.selection.select(...existing.map((p) => p.id));
+        const positions = new Map<string, number>();
+        existing.forEach((p) => positions.set(p.id, p.position ?? 0));
+        this.positionMap.set(positions);
       }
     });
 
@@ -307,10 +339,18 @@ export class ViewDetailsComponent {
     return this.groupsMap().get(id) ?? 'Unknown';
   }
 
+  setPosition(productId: string, value: number) {
+    const map = new Map(this.positionMap());
+    map.set(productId, value);
+    this.positionMap.set(map);
+  }
+
   save() {
     this.isSaving.set(true);
+    const positions = this.positionMap();
     const viewProductsToSave = this.selection.selected.map(
-      (id) => ({ product_id: id }) as Partial<ViewProduct>,
+      (id) =>
+        ({ product_id: id, position: positions.get(id) ?? 0 }) as Partial<ViewProduct>,
     );
 
     this.viewService.setProducts(this.view_id(), viewProductsToSave).subscribe({
