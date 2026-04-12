@@ -54,6 +54,8 @@ func (s *Server) SetupRoutes(app *fiber.App) {
 	auth := app.Group("/auth", logger.New(logger.Config{
 		Format: "[auth] ${time} ${status} - ${latency} ${method} ${path}\n",
 	}))
+	auth.Get("/setup", s.authHandlers.SetupStatus)
+	auth.Post("/setup", s.authHandlers.Setup)
 	auth.Post("/login", s.authHandlers.Login)
 	auth.Post("/logout", s.authHandlers.Logout)
 	auth.Get("/session", s.authHandlers.Session)

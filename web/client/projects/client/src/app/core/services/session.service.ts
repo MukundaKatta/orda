@@ -16,28 +16,53 @@ export class SessionService {
   private readonly router = inject(Router);
 
   user = signal<SessionInfo>({});
+  needsSetup = signal(false);
 
   isAuthenticated = computed(() => !!this.user().username);
 
   constructor() {
     this.logger.debug('Init SessionService');
-    if (localStorage.getItem('user')) {
-      this.checkSession().subscribe({
-        next: (res) => {
-          this.user.set(res);
-          localStorage.setItem('user', JSON.stringify(res));
-          this.logger.debug('SessionService restored');
-        },
-        error: () => {
-          this.logout().subscribe({
-            next: () => {
-              this.logger.debug('SessionService logout');
-              this.router.navigate(['/login']);
+    this.checkSetupStatus().subscribe({
+      next: (res) => {
+        this.needsSetup.set(res.required);
+        if (res.required) {
+          this.logger.debug('Setup required, redirecting to setup');
+          this.router.navigate(['/setup']);
+          return;
+        }
+        if (localStorage.getItem('user')) {
+          this.checkSession().subscribe({
+            next: (session) => {
+              this.user.set(session);
+              localStorage.setItem('user', JSON.stringify(session));
+              this.logger.debug('SessionService restored');
+            },
+            error: () => {
+              this.logout().subscribe({
+                next: () => {
+                  this.logger.debug('SessionService logout');
+                  this.router.navigate(['/login']);
+                },
+              });
             },
           });
-        },
-      });
-    }
+        }
+      },
+      error: () => {
+        this.logger.debug('Failed to check setup status');
+        if (localStorage.getItem('user')) {
+          this.checkSession().subscribe({
+            next: (session) => {
+              this.user.set(session);
+              localStorage.setItem('user', JSON.stringify(session));
+            },
+            error: () => {
+              this.logout().subscribe();
+            },
+          });
+        }
+      },
+    });
   }
 
   checkSession() {
@@ -79,9 +104,14 @@ export class SessionService {
     return this.user().role === 'admin';
   }
 
-  //   public info() {
-  //     return this.httpClient.get<{ version: string; build: string; time: string }>(
-  //       `${this.host}/api/v1/version`,
-  //     );
-  //   }
+  public checkSetupStatus() {
+    return this.httpClient.get<{ required: boolean }>(`${this.host}/auth/setup`);
+  }
+
+  public completeSetup(username: string, password: string) {
+    return this.httpClient.post<{ message: string }>(`${this.host}/auth/setup`, {
+      username,
+      password,
+    });
+  }
 }

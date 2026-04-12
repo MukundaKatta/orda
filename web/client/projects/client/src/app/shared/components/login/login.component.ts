@@ -1,4 +1,4 @@
-import { Component, inject, isDevMode, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -110,11 +110,11 @@ export class LoginComponent {
   errorMsg = signal('');
   protected isLoading = false;
   protected loginForm = new FormGroup({
-    username: new FormControl(isDevMode() ? 'admin' : '', [
+    username: new FormControl('', [
       Validators.required,
       Validators.pattern('^[a-zA-Z0-9_-]+$'),
     ]),
-    password: new FormControl(isDevMode() ? 'admin' : '', [Validators.required]),
+    password: new FormControl('', [Validators.required]),
     saveLogin: new FormControl({ value: true, disabled: true }, {}),
   });
   private sessionService = inject(SessionService);

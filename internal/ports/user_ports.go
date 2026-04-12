@@ -42,6 +42,8 @@ type IUserService interface {
 	Create(ctx context.Context, req UserRequest) (*UserResponse, error)
 	Update(ctx context.Context, req UserRequest) (*UserResponse, error)
 	Delete(ctx context.Context, id string) error
+	NeedsSetup(ctx context.Context) (bool, error)
+	CreateAdmin(ctx context.Context, req SetupRequest) (*UserResponse, error)
 }
 
 type IUserHandlers interface {

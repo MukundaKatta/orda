@@ -40,9 +40,7 @@ func (s *UserService) GetAllUsers(ctx context.Context) ([]ports.UserResponse, er
 }
 
 func (s *UserService) Create(ctx context.Context, req ports.UserRequest) (*ports.UserResponse, error) {
-	if req.Username == "admin" {
-		return nil, fmt.Errorf("user admin can not be created")
-	} else if req.Username == "" || req.Password == "" || req.RoleId == "" {
+	if req.Username == "" || req.Password == "" || req.RoleId == "" {
 		return nil, fmt.Errorf("invalid input")
 	}
 
@@ -97,9 +95,9 @@ func (s *UserService) GetUserByUsername(ctx context.Context, username string) (*
 
 func (s *UserService) Update(ctx context.Context, req ports.UserRequest) (*ports.UserResponse, error) {
 	current, _ := s.GetUserById(ctx, req.Id)
-	// Prevent username "admin" to be updated
-	if current.Username == "admin" && req.Username != "admin" {
-		return nil, fmt.Errorf("admin can not be updated")
+	// Prevent admin role user from being renamed
+	if current.Role == "admin" && req.Username != current.Username {
+		return nil, fmt.Errorf("admin username can not be changed")
 	}
 
 	role, err := s.roleRepo.ReadById(ctx, req.RoleId)
@@ -127,9 +125,59 @@ func (s *UserService) Update(ctx context.Context, req ports.UserRequest) (*ports
 
 func (s *UserService) Delete(ctx context.Context, id string) error {
 	u, _ := s.GetUserById(ctx, id)
-	if u.Username == "admin" {
+	if u.Role == "admin" {
 		return fmt.Errorf("admin can not be deleted")
 	}
 	_, err := s.repo.Delete(ctx, id)
 	return err
+}
+
+func (s *UserService) NeedsSetup(ctx context.Context) (bool, error) {
+	users, err := s.repo.Read(ctx)
+	if err != nil {
+		return false, err
+	}
+	return len(users) == 0, nil
+}
+
+func (s *UserService) CreateAdmin(ctx context.Context, req ports.SetupRequest) (*ports.UserResponse, error) {
+	needsSetup, err := s.NeedsSetup(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !needsSetup {
+		return nil, fmt.Errorf("setup already completed")
+	}
+
+	if req.Username == "" || req.Password == "" {
+		return nil, fmt.Errorf("username and password are required")
+	}
+
+	pw, err := util.HashPassword(req.Password)
+	if err != nil {
+		return nil, err
+	}
+
+	// Create the admin role
+	adminRole, err := s.roleRepo.Create(ctx, &domain.Role{Name: "admin"})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create admin role: %w", err)
+	}
+
+	// Create the admin user
+	user, err := s.repo.Create(ctx, &domain.User{
+		Username: req.Username,
+		Password: pw,
+		RoleId:   adminRole.ID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create admin user: %w", err)
+	}
+
+	return &ports.UserResponse{
+		Id:       user.ID,
+		Username: user.Username,
+		Role:     adminRole.Name,
+		RoleId:   adminRole.ID,
+	}, nil
 }

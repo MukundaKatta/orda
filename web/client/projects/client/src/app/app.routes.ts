@@ -1,10 +1,17 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from '@orda.shared/components/login/login.component';
+import { SetupComponent } from '@orda.shared/components/setup/setup.component';
 import { HomeComponent } from '@orda.features/home/home.component';
 import { authGuard } from '@orda.core/guards/auth.guard';
 import { manageGuard } from '@orda.core/guards/manage.guard';
+import { setupGuard } from '@orda.core/guards/setup.guard';
 
 export const routes: Routes = [
+  {
+    path: 'setup',
+    canActivate: [setupGuard],
+    loadComponent: () => SetupComponent,
+  },
   {
     path: 'login',
     loadComponent: () => LoginComponent,

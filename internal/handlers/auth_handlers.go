@@ -176,3 +176,54 @@ func (h *AuthHandlers) RequireRole(role string) fiber.Handler {
 func (h *AuthHandlers) Policy(c *fiber.Ctx) error {
 	return c.JSON(h.psyncInstance.GetPolicies())
 }
+
+func (h *AuthHandlers) SetupStatus(c *fiber.Ctx) error {
+	needsSetup, err := h.userService.NeedsSetup(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to check setup status",
+		})
+	}
+	return c.JSON(fiber.Map{
+		"required": needsSetup,
+	})
+}
+
+func (h *AuthHandlers) Setup(c *fiber.Ctx) error {
+	needsSetup, err := h.userService.NeedsSetup(c.Context())
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to check setup status",
+		})
+	}
+	if !needsSetup {
+		return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+			"error": "Setup already completed",
+		})
+	}
+
+	var req ports.SetupRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request",
+		})
+	}
+
+	if req.Username == "" || req.Password == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Username and password are required",
+		})
+	}
+
+	user, err := h.userService.CreateAdmin(c.Context(), req)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to complete setup",
+		})
+	}
+
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"message": "Setup completed successfully",
+		"data":    user,
+	})
+}
