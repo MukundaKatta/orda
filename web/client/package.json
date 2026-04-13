@@ -33,7 +33,7 @@
     "@angular/compiler-cli": "^21.2.4",
     "@tailwindcss/postcss": "^4.1.18",
     "angular-eslint": "21.1.0",
-    "baseline-browser-mapping": "^2.10.8",
+    "baseline-browser-mapping": "^2.10.18",
     "eslint": "^9.39.2",
     "postcss": "^8.5.8",
     "prettier": "^3.8.1",
