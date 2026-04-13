@@ -3,3 +3,4 @@ build/*
 *.db
 /mysql/init/*
 !/mysql/init/*init*
+/server
