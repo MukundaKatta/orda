@@ -18,12 +18,13 @@ func NewViewHandlers(service ports.IViewService) *ViewHandlers {
 var _ ports.IViewHandlers = (*ViewHandlers)(nil)
 
 func (h *ViewHandlers) Create(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.ViewRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
 
-	res, err := h.viewService.Create(c.Context(), req)
+	res, err := h.viewService.Create(c.Context(), tenantID, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to create view"})
 	}
@@ -32,7 +33,8 @@ func (h *ViewHandlers) Create(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) ReadMany(c *fiber.Ctx) error {
-	res, err := h.viewService.ReadMany(c.Context())
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.viewService.ReadMany(c.Context(), tenantID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get views"})
 	}
@@ -43,8 +45,9 @@ func (h *ViewHandlers) ReadMany(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) ReadOne(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.viewService.ReadOne(c.Context(), id)
+	res, err := h.viewService.ReadOne(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get view"})
 	}
@@ -55,12 +58,13 @@ func (h *ViewHandlers) ReadOne(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) Update(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.ViewRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
 	id := c.Params("id")
-	res, err := h.viewService.Update(c.Context(), id, req)
+	res, err := h.viewService.Update(c.Context(), tenantID, id, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to update view"})
 	}
@@ -68,8 +72,9 @@ func (h *ViewHandlers) Update(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) Delete(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	err := h.viewService.Delete(c.Context(), id)
+	err := h.viewService.Delete(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to delete view"})
 	}
@@ -77,12 +82,13 @@ func (h *ViewHandlers) Delete(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) SetRoles(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 	roles := []string{}
 	if err := c.BodyParser(&roles); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
-	err := h.viewService.SetRoles(c.Context(), id, roles...)
+	err := h.viewService.SetRoles(c.Context(), tenantID, id, roles...)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to add roles"})
 	}
@@ -90,8 +96,9 @@ func (h *ViewHandlers) SetRoles(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) GetRoles(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	roles, err := h.viewService.GetRoles(c.Context(), id)
+	roles, err := h.viewService.GetRoles(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to get roles"})
 	}
@@ -99,8 +106,9 @@ func (h *ViewHandlers) GetRoles(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) GetProducts(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	products, err := h.viewService.GetProducts(c.Context(), id)
+	products, err := h.viewService.GetProducts(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to get products"})
 	}
@@ -108,12 +116,13 @@ func (h *ViewHandlers) GetProducts(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) RemoveRoles(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 	roles := []string{}
 	if err := c.BodyParser(&roles); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
-	err := h.viewService.RemoveRoles(c.Context(), id, roles...)
+	err := h.viewService.RemoveRoles(c.Context(), tenantID, id, roles...)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to remove roles"})
 	}
@@ -121,6 +130,7 @@ func (h *ViewHandlers) RemoveRoles(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) SetOrAddProducts(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 	overwrite := c.QueryBool("overwrite", false)
 	req := []*ports.ViewProductRequest{}
@@ -128,12 +138,12 @@ func (h *ViewHandlers) SetOrAddProducts(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
 	if overwrite {
-		err := h.viewService.SetProducts(c.Context(), id, req...)
+		err := h.viewService.SetProducts(c.Context(), tenantID, id, req...)
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to set products"})
 		}
 	} else {
-		err := h.viewService.AddProducts(c.Context(), id, req...)
+		err := h.viewService.AddProducts(c.Context(), tenantID, id, req...)
 		if err != nil {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to add products"})
 		}
@@ -145,12 +155,13 @@ func (h *ViewHandlers) SetOrAddProducts(c *fiber.Ctx) error {
 }
 
 func (h *ViewHandlers) RemoveProducts(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 	productIds := []string{}
 	if err := c.BodyParser(&productIds); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
 	}
-	err := h.viewService.RemoveProducts(c.Context(), id, productIds...)
+	err := h.viewService.RemoveProducts(c.Context(), tenantID, id, productIds...)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to remove products"})
 	}

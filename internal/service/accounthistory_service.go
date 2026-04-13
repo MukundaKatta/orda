@@ -19,7 +19,7 @@ func NewAccountHistoryService(repo ports.IAccountHistoryRepository) *AccountHist
 	return &AccountHistoryService{repo}
 }
 
-func (s *AccountHistoryService) Log(ctx context.Context, user_id string, depositReq ...ports.LogRequest) error {
+func (s *AccountHistoryService) Log(ctx context.Context, tenantID, user_id string, depositReq ...ports.LogRequest) error {
 	logs := make([]domain.AccountHistory, 0)
 	for _, req := range depositReq {
 		var accountGroupId sql.NullString
@@ -60,10 +60,10 @@ func (s *AccountHistoryService) Log(ctx context.Context, user_id string, deposit
 	return nil
 }
 
-func (s *AccountHistoryService) GetByAccountId(ctx context.Context, t ports.HistoryType, id string) ([]*ports.AccountHistoryResponse, error) {
+func (s *AccountHistoryService) GetByAccountId(ctx context.Context, tenantID string, t ports.HistoryType, id string) ([]*ports.AccountHistoryResponse, error) {
 	res := make([]*ports.AccountHistoryResponse, 0)
 	if t == ports.HistoryTypeAccount {
-		logs, err := s.repo.ReadByAccountId(ctx, id)
+		logs, err := s.repo.ReadByAccountId(ctx, tenantID, id)
 		if err != nil {
 			return nil, err
 		}
@@ -80,7 +80,7 @@ func (s *AccountHistoryService) GetByAccountId(ctx context.Context, t ports.Hist
 			})
 		}
 	} else if t == ports.HistoryTypeGroup {
-		logs, err := s.repo.ReadByAccountGroupId(ctx, id)
+		logs, err := s.repo.ReadByAccountGroupId(ctx, tenantID, id)
 		if err != nil {
 			return nil, err
 		}
@@ -95,6 +95,6 @@ func (s *AccountHistoryService) GetByAccountId(ctx context.Context, t ports.Hist
 	return res, nil
 }
 
-func (s *AccountHistoryService) GetByAccountGroupId(ctx context.Context, t ports.HistoryType, id string) ([]*ports.AccountHistoryResponse, error) {
+func (s *AccountHistoryService) GetByAccountGroupId(ctx context.Context, tenantID string, t ports.HistoryType, id string) ([]*ports.AccountHistoryResponse, error) {
 	return nil, nil
 }

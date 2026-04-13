@@ -3,6 +3,7 @@ package assortment
 import (
 	"context"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"gorm.io/gorm"
@@ -19,40 +20,40 @@ func NewProductRepo(db *gorm.DB) *ProductRepo {
 
 var _ ports.IProductRepository = (*ProductRepo)(nil)
 
-func (r *ProductRepo) Read(ctx context.Context) ([]*domain.Product, error) {
+func (r *ProductRepo) Read(ctx context.Context, tenantID string) ([]*domain.Product, error) {
 	products := make([]*domain.Product, 0)
-	if err := r.db.WithContext(ctx).Order("name").Order(clause.OrderByColumn{Column: clause.Column{Name: "desc"}, Desc: true}).Find(&products, "deposit IS NULL OR deposit = 0").Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Order("name").Order(clause.OrderByColumn{Column: clause.Column{Name: "desc"}, Desc: true}).Find(&products, "deposit IS NULL OR deposit = 0").Error; err != nil {
 		return nil, err
 	}
 	return products, nil
 }
 
-func (r *ProductRepo) ReadById(ctx context.Context, id string) (*domain.Product, error) {
+func (r *ProductRepo) ReadById(ctx context.Context, tenantID, id string) (*domain.Product, error) {
 	var product domain.Product
-	if err := r.db.WithContext(ctx).Model(&domain.Product{}).Where("id = ?", id).Find(&product).Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Model(&domain.Product{}).Where("id = ?", id).Find(&product).Error; err != nil {
 		return nil, err
 	}
 	return &product, nil
 }
 
-func (r *ProductRepo) ReadByIds(ctx context.Context, ids ...string) (domain.Products, error) {
+func (r *ProductRepo) ReadByIds(ctx context.Context, tenantID string, ids ...string) (domain.Products, error) {
 	var p domain.Products
-	if err := r.db.WithContext(ctx).Find(&p, ids).Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Find(&p, ids).Error; err != nil {
 		return nil, err
 	}
 	return p, nil
 }
 
-func (r *ProductRepo) ReadByGroupId(ctx context.Context, id string) (domain.Products, error) {
+func (r *ProductRepo) ReadByGroupId(ctx context.Context, tenantID, id string) (domain.Products, error) {
 	var products domain.Products
-	if err := r.db.WithContext(ctx).Where("product_group_id = ?", id).Order("name, price").Find(&products, "deposit IS NULL OR deposit = 0").Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Where("product_group_id = ?", id).Order("name, price").Find(&products, "deposit IS NULL OR deposit = 0").Error; err != nil {
 		return nil, err
 	}
 	return products, nil
 }
 
-func (r *ProductRepo) Update(ctx context.Context, product domain.Product) (*domain.Product, error) {
-	if err := r.db.WithContext(ctx).Model(&product).Updates(
+func (r *ProductRepo) Update(ctx context.Context, tenantID string, product domain.Product) (*domain.Product, error) {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Model(&product).Updates(
 		map[string]any{
 			"name":    product.Name,
 			"desc":    product.Desc,
@@ -65,7 +66,7 @@ func (r *ProductRepo) Update(ctx context.Context, product domain.Product) (*doma
 	return &product, nil
 }
 
-func (r *ProductRepo) Delete(ctx context.Context, p domain.Product) error {
+func (r *ProductRepo) Delete(ctx context.Context, tenantID string, p domain.Product) error {
 	if err := r.db.WithContext(ctx).Model(&domain.ViewProduct{}).Delete(&domain.ViewProduct{}, "product_id = ?", p.ID).Error; err != nil {
 		return err
 	}
@@ -76,15 +77,15 @@ func (r *ProductRepo) Delete(ctx context.Context, p domain.Product) error {
 }
 
 // Deposit
-func (r *ProductRepo) GetDeposit(ctx context.Context, groupid string) (p *domain.Product, err error) {
+func (r *ProductRepo) GetDeposit(ctx context.Context, tenantID, groupid string) (p *domain.Product, err error) {
 	if err := r.db.WithContext(ctx).Model(&domain.Product{}).Where("product_group_id = ? AND deposit = ?", groupid, true).First(&p).Error; err != nil {
 		return nil, err
 	}
 	return p, nil
 }
 
-func (r *ProductRepo) SetOrUpdateDeposit(ctx context.Context, groupid string, price int32, active bool) (dp *domain.Product, err error) {
-	if dp, _ = r.GetDeposit(ctx, groupid); dp == nil {
+func (r *ProductRepo) SetOrUpdateDeposit(ctx context.Context, tenantID, groupid string, price int32, active bool) (dp *domain.Product, err error) {
+	if dp, _ = r.GetDeposit(ctx, tenantID, groupid); dp == nil {
 		dp = &domain.Product{ProductGroupID: groupid, Deposit: true, Price: price, Active: active}
 		err = r.db.Create(dp).Error
 	} else {
@@ -95,8 +96,8 @@ func (r *ProductRepo) SetOrUpdateDeposit(ctx context.Context, groupid string, pr
 	return dp, err
 }
 
-func (r *ProductRepo) DeleteDeposit(ctx context.Context, groupid string) error {
-	d, _ := r.GetDeposit(ctx, groupid)
+func (r *ProductRepo) DeleteDeposit(ctx context.Context, tenantID, groupid string) error {
+	d, _ := r.GetDeposit(ctx, tenantID, groupid)
 	if d == nil {
 		return nil
 	}

@@ -10,6 +10,8 @@ type Products []Product
 
 type ProductGroup struct {
 	Base
+	TenantID string `gorm:"size:36;index;not null"`
+	Tenant   Tenant `gorm:"foreignKey:TenantID"`
 	Name     string
 	Desc     string
 	Products Products
@@ -23,6 +25,8 @@ func (pg ProductGroup) String() string {
 // Product is the model for the product
 type Product struct {
 	Base
+	TenantID       string `gorm:"size:36;index;not null"`
+	Tenant         Tenant `gorm:"foreignKey:TenantID"`
 	Name           string
 	Desc           string
 	Price          int32        `gorm:"default:0"`

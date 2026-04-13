@@ -76,44 +76,44 @@ type AccountGroupResponse struct {
 
 type IAccountRepository interface {
 	Create(ctx context.Context, acc ...domain.Account) ([]domain.Account, error)
-	Read(ctx context.Context) ([]domain.Account, error)
-	ReadById(ctx context.Context, id string) (*domain.Account, error)
-	Update(ctx context.Context, account domain.Account) (*domain.Account, error)
-	UpdateMany(ctx context.Context, accounts []domain.Account) ([]domain.Account, error)
-	Delete(ctx context.Context, id string) (bool, error)
+	Read(ctx context.Context, tenantID string) ([]domain.Account, error)
+	ReadById(ctx context.Context, tenantID, id string) (*domain.Account, error)
+	Update(ctx context.Context, tenantID string, account domain.Account) (*domain.Account, error)
+	UpdateMany(ctx context.Context, tenantID string, accounts []domain.Account) ([]domain.Account, error)
+	Delete(ctx context.Context, tenantID, id string) (bool, error)
 }
 
 type IAccountGroupRepository interface {
 	Create(ctx context.Context, req domain.AccountGroup) (*domain.AccountGroup, error)
-	Read(ctx context.Context) ([]domain.AccountGroup, error)
-	ReadById(ctx context.Context, id string) (*domain.AccountGroup, error)
-	ReadByName(ctx context.Context, name string) (*domain.AccountGroup, error)
-	Delete(ctx context.Context, id string) (bool, error)
-	Update(ctx context.Context, account domain.AccountGroup) (*domain.AccountGroup, error)
-	GetAccountsByGroupId(ctx context.Context, id string) ([]domain.Account, error)
+	Read(ctx context.Context, tenantID string) ([]domain.AccountGroup, error)
+	ReadById(ctx context.Context, tenantID, id string) (*domain.AccountGroup, error)
+	ReadByName(ctx context.Context, tenantID, name string) (*domain.AccountGroup, error)
+	Delete(ctx context.Context, tenantID, id string) (bool, error)
+	Update(ctx context.Context, tenantID string, account domain.AccountGroup) (*domain.AccountGroup, error)
+	GetAccountsByGroupId(ctx context.Context, tenantID, id string) ([]domain.Account, error)
 }
 
 type IAccountService interface {
 	// Group
-	CreateGroup(ctx context.Context, req AccountGroupRequest) (*AccountGroupResponse, error)
-	GetAllGroups(ctx context.Context) ([]AccountGroupResponse, error)
-	DeleteGroup(ctx context.Context, id string) (bool, error)
-	DepositAmountGroup(ctx context.Context, userid, groupId string, req AccDepositGroupRequest) (*AccountGroupResponse, error)
-	GetAccountGroupHistory(ctx context.Context, groupid string) ([]*AccountHistoryResponse, error)
+	CreateGroup(ctx context.Context, tenantID string, req AccountGroupRequest) (*AccountGroupResponse, error)
+	GetAllGroups(ctx context.Context, tenantID string) ([]AccountGroupResponse, error)
+	DeleteGroup(ctx context.Context, tenantID, id string) (bool, error)
+	DepositAmountGroup(ctx context.Context, tenantID, userid, groupId string, req AccDepositGroupRequest) (*AccountGroupResponse, error)
+	GetAccountGroupHistory(ctx context.Context, tenantID, groupid string) ([]*AccountHistoryResponse, error)
 
 	// Account
-	Create(ctx context.Context, creator_id string, req ...AccountRequest) ([]*AccountGroupResponse, error)
-	GetAll(ctx context.Context) ([]AccountResponse, error)
-	GetById(ctx context.Context, id string) (*AccountResponse, error)
-	Update(ctx context.Context, req AccountRequest) (*AccountResponse, error)
-	GetGroupAccounts(ctx context.Context, id string) ([]AccountResponse, error)
-	DepositAmount(ctx context.Context, userid string, req AccDepositRequest, accountId string) (*AccountResponse, error)
-	DepositMany(ctx context.Context, userid string, req AccDepositManyRequest) error
+	Create(ctx context.Context, tenantID, creator_id string, req ...AccountRequest) ([]*AccountGroupResponse, error)
+	GetAll(ctx context.Context, tenantID string) ([]AccountResponse, error)
+	GetById(ctx context.Context, tenantID, id string) (*AccountResponse, error)
+	Update(ctx context.Context, tenantID string, req AccountRequest) (*AccountResponse, error)
+	GetGroupAccounts(ctx context.Context, tenantID, id string) ([]AccountResponse, error)
+	DepositAmount(ctx context.Context, tenantID, userid string, req AccDepositRequest, accountId string) (*AccountResponse, error)
+	DepositMany(ctx context.Context, tenantID, userid string, req AccDepositManyRequest) error
 
-	DebitAmount(ctx context.Context, userid, accountId string, req AccDebitRequest) (*AccDebitResponse, error)
-	CorrectionAmount(ctx context.Context, userid, accountId string, req AccCorrectionRequest) (*AccountResponse, error)
-	GetAccountHistory(ctx context.Context, accountid string) ([]*AccountHistoryResponse, error)
-	Delete(ctx context.Context, id string) (bool, error)
+	DebitAmount(ctx context.Context, tenantID, userid, accountId string, req AccDebitRequest) (*AccDebitResponse, error)
+	CorrectionAmount(ctx context.Context, tenantID, userid, accountId string, req AccCorrectionRequest) (*AccountResponse, error)
+	GetAccountHistory(ctx context.Context, tenantID, accountid string) ([]*AccountHistoryResponse, error)
+	Delete(ctx context.Context, tenantID, id string) (bool, error)
 }
 
 type IAccountHandlers interface {

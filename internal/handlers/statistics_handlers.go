@@ -22,6 +22,7 @@ func NewStatisticsHandler(statisticsService ports.IStatisticsService) *Statistic
 }
 
 func (h *StatisticsHandler) GetTransactionCntDates(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	current := time.Now().Year()
 	year := c.QueryInt("year", current)
 	if year > time.Now().Year() {
@@ -30,7 +31,7 @@ func (h *StatisticsHandler) GetTransactionCntDates(c *fiber.Ctx) error {
 			"error":   "year cannot be in the future",
 		})
 	}
-	transactionDays, err := h.statisticsService.GetTransactionCntDates(c.Context(), year)
+	transactionDays, err := h.statisticsService.GetTransactionCntDates(c.Context(), tenantID, year)
 	if err != nil {
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 			"message": "failed to get transaction days",
@@ -45,12 +46,9 @@ func (h *StatisticsHandler) GetTransactionCntDates(c *fiber.Ctx) error {
 }
 
 func (h *StatisticsHandler) GetTransactionDates(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 
 	const layout = time.RFC3339
-
-	// now := time.Now()
-	// fromDateString := c.Query("from", (now.AddDate(-1, 0, 0)).Format(layout))
-	// toDateString := c.Query("to", now.Format(layout))
 
 	fromDateString := c.Query("from")
 	toDateString := c.Query("to")
@@ -59,7 +57,7 @@ func (h *StatisticsHandler) GetTransactionDates(c *fiber.Ctx) error {
 	var err error
 
 	if fromDateString == "" && toDateString == "" {
-		transactionDays, err = h.statisticsService.GetTransactionDates(c.Context(), nil, nil)
+		transactionDays, err = h.statisticsService.GetTransactionDates(c.Context(), tenantID, nil, nil)
 	} else {
 		fromDate, err := time.Parse(layout, fromDateString)
 		if err != nil {
@@ -80,7 +78,7 @@ func (h *StatisticsHandler) GetTransactionDates(c *fiber.Ctx) error {
 				"message": fmt.Sprintf("invalid date range: '%s' to '%s', 'from' must be before 'to'", fromDateString, toDateString),
 			})
 		}
-		transactionDays, err = h.statisticsService.GetTransactionDates(c.Context(), &fromDate, &toDate)
+		transactionDays, err = h.statisticsService.GetTransactionDates(c.Context(), tenantID, &fromDate, &toDate)
 	}
 
 	if err != nil {
@@ -94,6 +92,7 @@ func (h *StatisticsHandler) GetTransactionDates(c *fiber.Ctx) error {
 }
 
 func (h *StatisticsHandler) GetProductsForDateRange(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	const layout = time.RFC3339
 
 	now := time.Now()
@@ -120,7 +119,7 @@ func (h *StatisticsHandler) GetProductsForDateRange(c *fiber.Ctx) error {
 		})
 	}
 
-	x, err := h.statisticsService.GetProductsForDateRange(c.Context(), fromDate, toDate)
+	x, err := h.statisticsService.GetProductsForDateRange(c.Context(), tenantID, fromDate, toDate)
 	if err != nil {
 		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
 			"message": fmt.Sprintf("failed to get products for date range: '%s' to '%s'", fromDateString, toDateString),
@@ -135,50 +134,13 @@ func (h *StatisticsHandler) GetProductsForDateRange(c *fiber.Ctx) error {
 }
 
 func (h *StatisticsHandler) GetProductQtyForDateRange(c *fiber.Ctx) error {
-	// const layout = time.RFC3339
-
-	// now := time.Now()
-	// fromDateString := c.Query("from", (now.AddDate(-1, 0, 0)).Format(layout))
-	// toDateString := c.Query("to", now.Format(layout))
-
-	// productID := c.Params("id")
-
-	// fromDate, err := time.Parse(layout, fromDateString)
-	// if err != nil {
-	// 	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-	// 		"message": fmt.Sprintf("cannot parse 'from' date: '%s'", fromDateString),
-	// 	})
-	// }
-
-	// toDate, err := time.Parse(layout, toDateString)
-	// if err != nil {
-	// 	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-	// 		"message": fmt.Sprintf("cannot parse 'to' date: '%s'", toDateString),
-	// 	})
-	// }
-
-	// if fromDate.After(toDate) {
-	// 	return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-	// 		"message": fmt.Sprintf("invalid date range: '%s' to '%s', 'from' must be before 'to'", fromDateString, toDateString),
-	// 	})
-	// }
-
-	// datasets, err := h.statisticsService.GetProductsQtyDatasets(c.Context(), fromDate, toDate, productID)
-	// if err != nil {
-	// 	return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{
-	// 		"message": fmt.Sprintf("failed to get product quantities for date range: '%s' to '%s'", fromDateString, toDateString),
-	// 	})
-	// }
-
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		// "data": datasets,
-		// "from": fromDate,
-		// "to":   toDate,
 		"message": "Not implemented",
 	})
 }
 
 func (h *StatisticsHandler) GetProductsQtyForDateRange(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	const layout = time.RFC3339
 
 	ids := strings.Split(c.Query("ids"), ",")
@@ -214,7 +176,7 @@ func (h *StatisticsHandler) GetProductsQtyForDateRange(c *fiber.Ctx) error {
 		})
 	}
 
-	data, err := h.statisticsService.GetProductsQtyDatasets(c.Context(), fromDate, toDate, ids...)
+	data, err := h.statisticsService.GetProductsQtyDatasets(c.Context(), tenantID, fromDate, toDate, ids...)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": fmt.Sprintf("failed to get product quantities for date range: '%s' to '%s'", fromDateString, toDateString),
@@ -232,6 +194,7 @@ func (h *StatisticsHandler) GetProductsQtyForDateRange(c *fiber.Ctx) error {
 }
 
 func (h *StatisticsHandler) GetPaymentOptionsForDateRange(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	const layout = time.RFC3339
 
 	now := time.Now()
@@ -258,7 +221,7 @@ func (h *StatisticsHandler) GetPaymentOptionsForDateRange(c *fiber.Ctx) error {
 		})
 	}
 
-	x, err := h.statisticsService.GetPaymentOptionsForDateRange(c.Context(), fromDate, toDate)
+	x, err := h.statisticsService.GetPaymentOptionsForDateRange(c.Context(), tenantID, fromDate, toDate)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": fmt.Sprintf("failed to get payments options for date range: '%s' to '%s'", fromDateString, toDateString),

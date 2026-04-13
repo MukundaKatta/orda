@@ -20,6 +20,7 @@ func NewTransactionHandler(service *service.TransactionService) *TransactionHand
 var _ ports.ITransactionHandlers = (*TransactionHandlers)(nil)
 
 func (h *TransactionHandlers) Create(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.TransactionRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid data"})
@@ -27,9 +28,9 @@ func (h *TransactionHandlers) Create(c *fiber.Ctx) error {
 	var res *ports.TransactionResponse
 	var err error
 	if req.AccountID == "" {
-		res, err = h.transactionService.Create(c.Context(), c.Locals("userid").(string), req)
+		res, err = h.transactionService.Create(c.Context(), tenantID, c.Locals("userid").(string), req)
 	} else {
-		res, err = h.transactionService.CreateWithAccount(c.Context(), c.Locals("userid").(string), req)
+		res, err = h.transactionService.CreateWithAccount(c.Context(), tenantID, c.Locals("userid").(string), req)
 	}
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("Failed to create transaction: %s", err)})
@@ -38,8 +39,9 @@ func (h *TransactionHandlers) Create(c *fiber.Ctx) error {
 }
 
 func (h *TransactionHandlers) ReadById(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.transactionService.ReadByID(c.Context(), id)
+	res, err := h.transactionService.ReadByID(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get transaction"})
 	}
@@ -50,6 +52,7 @@ func (h *TransactionHandlers) ReadById(c *fiber.Ctx) error {
 }
 
 func (h *TransactionHandlers) Read(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	dateString := c.Query("date", time.Time{}.Format("2006-01-02"))
 	loc, _ := time.LoadLocation("Europe/Vienna")
 	from, err := time.ParseInLocation("2006-01-02 15:04:05", fmt.Sprintf("%s 06:00:00", dateString), loc)
@@ -59,7 +62,7 @@ func (h *TransactionHandlers) Read(c *fiber.Ctx) error {
 	}
 
 	to := from.AddDate(0, 0, 1)
-	res, err := h.transactionService.ReadByDateRange(c.Context(), from.Local(), to.Local())
+	res, err := h.transactionService.ReadByDateRange(c.Context(), tenantID, from.Local(), to.Local())
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get transactions"})
 	}
@@ -70,6 +73,7 @@ func (h *TransactionHandlers) Read(c *fiber.Ctx) error {
 }
 
 func (h *TransactionHandlers) ReadSummaryAt(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	dateString := c.Query("date", time.Time{}.Format("2006-01-02"))
 	loc, _ := time.LoadLocation("Europe/Vienna")
 	from, err := time.ParseInLocation("2006-01-02 15:04:05", fmt.Sprintf("%s 06:00:00", dateString), loc)
@@ -79,24 +83,19 @@ func (h *TransactionHandlers) ReadSummaryAt(c *fiber.Ctx) error {
 	}
 
 	to := from.AddDate(0, 0, 1)
-	resPaymentSummary, _ := h.transactionService.ReadPaymentSummary(c.Context(), from.Local(), to.Local())
+	resPaymentSummary, _ := h.transactionService.ReadPaymentSummary(c.Context(), tenantID, from.Local(), to.Local())
 	if resPaymentSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
-	resProductSummary, _ := h.transactionService.ReadProductSummary(c.Context(), from.Local(), to.Local())
+	resProductSummary, _ := h.transactionService.ReadProductSummary(c.Context(), tenantID, from.Local(), to.Local())
 	if resProductSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
 
-	resViewSummary, _ := h.transactionService.ReadViewSummary(c.Context(), from.Local(), to.Local())
+	resViewSummary, _ := h.transactionService.ReadViewSummary(c.Context(), tenantID, from.Local(), to.Local())
 	if resViewSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
-
-	// resDepositSummary, _ := h.transactionService.ReadDepositSummary(c.Context(), from.Local(), to.Local())
-	// if resDepositSummary == nil {
-	// 	return c.Status(fiber.StatusOK).JSON([]string{})
-	// }
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"period": map[string]time.Time{
@@ -112,6 +111,7 @@ func (h *TransactionHandlers) ReadSummaryAt(c *fiber.Ctx) error {
 }
 
 func (h *TransactionHandlers) ReadSummaryFromTo(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	layout := "2006-01-02 15:04:05"
 	fromDateString := c.Query("from", time.Time{}.Format(layout))
 	toDateString := c.Query("to", time.Now().Format(layout))
@@ -129,16 +129,16 @@ func (h *TransactionHandlers) ReadSummaryFromTo(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid date range"})
 	}
 
-	resPaymentSummary, _ := h.transactionService.ReadPaymentSummary(c.Context(), from, to)
+	resPaymentSummary, _ := h.transactionService.ReadPaymentSummary(c.Context(), tenantID, from, to)
 	if resPaymentSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
-	resProductSummary, _ := h.transactionService.ReadProductSummary(c.Context(), from, to)
+	resProductSummary, _ := h.transactionService.ReadProductSummary(c.Context(), tenantID, from, to)
 	if resProductSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
 
-	resViewSummary, _ := h.transactionService.ReadViewSummary(c.Context(), from, to)
+	resViewSummary, _ := h.transactionService.ReadViewSummary(c.Context(), tenantID, from, to)
 	if resViewSummary == nil {
 		return c.Status(fiber.StatusOK).JSON([]string{})
 	}
@@ -157,8 +157,9 @@ func (h *TransactionHandlers) ReadSummaryFromTo(c *fiber.Ctx) error {
 }
 
 func (h *TransactionHandlers) Delete(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	err := h.transactionService.Delete(c.Context(), id)
+	err := h.transactionService.Delete(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to delete transaction"})
 	}

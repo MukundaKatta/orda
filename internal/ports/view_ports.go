@@ -45,11 +45,11 @@ type ViewProductResponse struct {
 
 type IViewRepository interface {
 	Create(ctx context.Context, view domain.View) (*domain.View, error)
-	Read(ctx context.Context) ([]*domain.View, error)
-	ReadByID(ctx context.Context, id string) (*domain.View, error)
-	ReadByRoleId(ctx context.Context, roleId string) ([]*domain.View, error)
-	Update(ctx context.Context, view domain.View) (*domain.View, error)
-	Delete(ctx context.Context, view domain.View) error
+	Read(ctx context.Context, tenantID string) ([]*domain.View, error)
+	ReadByID(ctx context.Context, tenantID, id string) (*domain.View, error)
+	ReadByRoleId(ctx context.Context, tenantID, roleId string) ([]*domain.View, error)
+	Update(ctx context.Context, tenantID string, view domain.View) (*domain.View, error)
+	Delete(ctx context.Context, tenantID string, view domain.View) error
 
 	// Roles
 	ReplaceRoles(ctx context.Context, v *domain.View, role_ids ...string) error
@@ -67,22 +67,22 @@ type IViewProductRepository interface {
 }
 
 type IViewService interface {
-	Create(ctx context.Context, view ViewRequest) (*ViewResponse, error)
-	ReadMany(ctx context.Context) ([]*ViewResponse, error)
-	ReadOne(ctx context.Context, id string) (*ViewResponse, error)
-	Update(ctx context.Context, id string, view ViewRequest) (*ViewResponse, error)
-	Delete(ctx context.Context, id string) error
+	Create(ctx context.Context, tenantID string, view ViewRequest) (*ViewResponse, error)
+	ReadMany(ctx context.Context, tenantID string) ([]*ViewResponse, error)
+	ReadOne(ctx context.Context, tenantID, id string) (*ViewResponse, error)
+	Update(ctx context.Context, tenantID, id string, view ViewRequest) (*ViewResponse, error)
+	Delete(ctx context.Context, tenantID, id string) error
 
 	// Roles
-	SetRoles(ctx context.Context, id string, roleIds ...string) error
-	GetRoles(ctx context.Context, id string) ([]*RoleResponse, error)
-	RemoveRoles(ctx context.Context, id string, roleIds ...string) error
+	SetRoles(ctx context.Context, tenantID, id string, roleIds ...string) error
+	GetRoles(ctx context.Context, tenantID, id string) ([]*RoleResponse, error)
+	RemoveRoles(ctx context.Context, tenantID, id string, roleIds ...string) error
 
 	// Products
-	GetProducts(ctx context.Context, id string) ([]*ViewProductResponse, error)
-	SetProducts(ctx context.Context, id string, products ...*ViewProductRequest) error
-	AddProducts(ctx context.Context, id string, products ...*ViewProductRequest) error
-	RemoveProducts(ctx context.Context, id string, productsIds ...string) error
+	GetProducts(ctx context.Context, tenantID, id string) ([]*ViewProductResponse, error)
+	SetProducts(ctx context.Context, tenantID, id string, products ...*ViewProductRequest) error
+	AddProducts(ctx context.Context, tenantID, id string, products ...*ViewProductRequest) error
+	RemoveProducts(ctx context.Context, tenantID, id string, productsIds ...string) error
 }
 
 type IViewHandlers interface {

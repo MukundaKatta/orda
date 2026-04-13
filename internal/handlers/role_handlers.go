@@ -18,12 +18,13 @@ func NewRoleHandlers(roleService ports.IRoleService) *RoleHandlers {
 }
 
 func (h *RoleHandlers) Create(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.RoleRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid role data"})
 	}
 
-	res, err := h.roleService.Create(c.Context(), req)
+	res, err := h.roleService.Create(c.Context(), tenantID, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -31,7 +32,8 @@ func (h *RoleHandlers) Create(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandlers) GetAll(c *fiber.Ctx) error {
-	res, err := h.roleService.GetAll(c.Context())
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.roleService.GetAll(c.Context(), tenantID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get roles"})
 	}
@@ -39,8 +41,9 @@ func (h *RoleHandlers) GetAll(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandlers) GetOne(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.roleService.GetById(c.Context(), id)
+	res, err := h.roleService.GetById(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to get role"})
 	}
@@ -48,6 +51,7 @@ func (h *RoleHandlers) GetOne(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandlers) Update(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.RoleRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid role data"})
@@ -55,12 +59,12 @@ func (h *RoleHandlers) Update(c *fiber.Ctx) error {
 
 	req.Id = c.Params("id")
 
-	role, err := h.roleService.GetById(c.Context(), req.Id)
+	role, _ := h.roleService.GetById(c.Context(), tenantID, req.Id)
 	if role.Name == "admin" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Cannot update admin role"})
 	}
 
-	res, err := h.roleService.Update(c.Context(), req.Id, req)
+	res, err := h.roleService.Update(c.Context(), tenantID, req.Id, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -68,12 +72,13 @@ func (h *RoleHandlers) Update(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandlers) Delete(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	role, err := h.roleService.GetById(c.Context(), id)
+	role, _ := h.roleService.GetById(c.Context(), tenantID, id)
 	if role.Name == "admin" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Cannot update admin role"})
 	}
-	res, err := h.roleService.Delete(c.Context(), id)
+	res, err := h.roleService.Delete(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("Failed to delete role: %s", err)})
 	}

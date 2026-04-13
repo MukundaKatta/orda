@@ -250,7 +250,7 @@ func TestUserRepo_Read(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("empty database", func(t *testing.T) {
-		users, err := repo.Read(ctx)
+		users, err := repo.Read(ctx, "")
 		if err != nil {
 			t.Fatalf("Read failed: %v", err)
 		}
@@ -272,7 +272,7 @@ func TestUserRepo_Read(t *testing.T) {
 			t.Fatalf("Failed to create second test user: %v", err)
 		}
 
-		users, err := repo.Read(ctx)
+		users, err := repo.Read(ctx, "")
 		if err != nil {
 			t.Fatalf("Read failed: %v", err)
 		}
@@ -304,7 +304,7 @@ func TestUserRepo_ReadByUsername(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("user not found", func(t *testing.T) {
-		_, err := repo.ReadByUsername(ctx, "nonexistent")
+		_, err := repo.ReadByUsername(ctx, "","nonexistent")
 		if err == nil {
 			t.Error("Expected error for non-existent user, got nil")
 		}
@@ -313,7 +313,7 @@ func TestUserRepo_ReadByUsername(t *testing.T) {
 	t.Run("user found", func(t *testing.T) {
 		testUser := createTestUser(t, db, role)
 
-		user, err := repo.ReadByUsername(ctx, "testuser")
+		user, err := repo.ReadByUsername(ctx, "","testuser")
 		if err != nil {
 			t.Fatalf("ReadByUsername failed: %v", err)
 		}
@@ -334,7 +334,7 @@ func TestUserRepo_ReadByUsername(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty username
-		_, err := repo.ReadByUsername(ctx, "")
+		_, err := repo.ReadByUsername(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty username, got nil")
 		}
@@ -348,7 +348,7 @@ func TestUserRepo_ReadById(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("user not found", func(t *testing.T) {
-		_, err := repo.ReadById(ctx, "nonexistent")
+		_, err := repo.ReadById(ctx, "","nonexistent")
 		if err == nil {
 			t.Error("Expected error for non-existent user, got nil")
 		}
@@ -357,7 +357,7 @@ func TestUserRepo_ReadById(t *testing.T) {
 	t.Run("user found", func(t *testing.T) {
 		testUser := createTestUser(t, db, role)
 
-		user, err := repo.ReadById(ctx, testUser.ID)
+		user, err := repo.ReadById(ctx, "",testUser.ID)
 		if err != nil {
 			t.Fatalf("ReadById failed: %v", err)
 		}
@@ -378,7 +378,7 @@ func TestUserRepo_ReadById(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty ID
-		_, err := repo.ReadById(ctx, "")
+		_, err := repo.ReadById(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
@@ -399,7 +399,7 @@ func TestUserRepo_Update(t *testing.T) {
 			Password: "newpassword",
 		}
 
-		updatedUser, err := repo.Update(ctx, testUser.ID, updateData)
+		updatedUser, err := repo.Update(ctx, "",testUser.ID, updateData)
 		if err != nil {
 			t.Fatalf("Update failed: %v", err)
 		}
@@ -428,7 +428,7 @@ func TestUserRepo_Update(t *testing.T) {
 			Username: "updateduser",
 		}
 
-		_, err := repo.Update(ctx, "nonexistent", updateData)
+		_, err := repo.Update(ctx, "","nonexistent", updateData)
 		// Improved implementation validates user existence before update
 		if err == nil {
 			t.Error("Expected error for non-existent user, got nil")
@@ -447,25 +447,25 @@ func TestUserRepo_Update(t *testing.T) {
 		}
 
 		// Test empty ID
-		_, err := repo.Update(ctx, "", &domain.User{Username: "updated"})
+		_, err := repo.Update(ctx, "","", &domain.User{Username: "updated"})
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
 
 		// Test nil user
-		_, err = repo.Update(ctx, testUser.ID, nil)
+		_, err = repo.Update(ctx, "",testUser.ID, nil)
 		if err == nil {
 			t.Error("Expected error for nil user, got nil")
 		}
 
 		// Test invalid username length
-		_, err = repo.Update(ctx, testUser.ID, &domain.User{Username: "ab"})
+		_, err = repo.Update(ctx, "",testUser.ID, &domain.User{Username: "ab"})
 		if err == nil {
 			t.Error("Expected error for short username, got nil")
 		}
 
 		// Test invalid password length
-		_, err = repo.Update(ctx, testUser.ID, &domain.User{Password: "123"})
+		_, err = repo.Update(ctx, "",testUser.ID, &domain.User{Password: "123"})
 		if err == nil {
 			t.Error("Expected error for short password, got nil")
 		}
@@ -481,7 +481,7 @@ func TestUserRepo_Update(t *testing.T) {
 			t.Fatalf("Failed to create second test user: %v", err)
 		}
 
-		_, err = repo.Update(ctx, testUser.ID, &domain.User{Username: "conflictuser"})
+		_, err = repo.Update(ctx, "",testUser.ID, &domain.User{Username: "conflictuser"})
 		if err == nil {
 			t.Error("Expected error for username conflict, got nil")
 		}
@@ -497,7 +497,7 @@ func TestUserRepo_Delete(t *testing.T) {
 	t.Run("successful delete", func(t *testing.T) {
 		testUser := createTestUser(t, db, role)
 
-		deleted, err := repo.Delete(ctx, testUser.ID)
+		deleted, err := repo.Delete(ctx, "",testUser.ID)
 		if err != nil {
 			t.Fatalf("Delete failed: %v", err)
 		}
@@ -519,7 +519,7 @@ func TestUserRepo_Delete(t *testing.T) {
 	})
 
 	t.Run("user not found", func(t *testing.T) {
-		_, err := repo.Delete(ctx, "nonexistent")
+		_, err := repo.Delete(ctx, "","nonexistent")
 		// Improved implementation returns error for non-existent user
 		if err == nil {
 			t.Error("Expected error for non-existent user, got nil")
@@ -528,7 +528,7 @@ func TestUserRepo_Delete(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty ID
-		_, err := repo.Delete(ctx, "")
+		_, err := repo.Delete(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
@@ -582,7 +582,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read user by username
-	foundUser, err := repo.ReadByUsername(ctx, "integration")
+	foundUser, err := repo.ReadByUsername(ctx, "","integration")
 	if err != nil {
 		t.Fatalf("Integration test - ReadByUsername failed: %v", err)
 	}
@@ -592,7 +592,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read user by ID
-	foundUser2, err := repo.ReadById(ctx, createdUser.ID)
+	foundUser2, err := repo.ReadById(ctx, "",createdUser.ID)
 	if err != nil {
 		t.Fatalf("Integration test - ReadById failed: %v", err)
 	}
@@ -606,7 +606,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 		Username: "integration-updated",
 	}
 
-	updatedUser, err := repo.Update(ctx, createdUser.ID, updateData)
+	updatedUser, err := repo.Update(ctx, "",createdUser.ID, updateData)
 	if err != nil {
 		t.Fatalf("Integration test - Update failed: %v", err)
 	}
@@ -616,7 +616,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read all users
-	allUsers, err := repo.Read(ctx)
+	allUsers, err := repo.Read(ctx, "")
 	if err != nil {
 		t.Fatalf("Integration test - Read failed: %v", err)
 	}
@@ -626,7 +626,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Delete user
-	deleted, err := repo.Delete(ctx, createdUser.ID)
+	deleted, err := repo.Delete(ctx, "",createdUser.ID)
 	if err != nil {
 		t.Fatalf("Integration test - Delete failed: %v", err)
 	}
@@ -636,7 +636,7 @@ func TestUserRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Verify user is deleted (soft deleted in improved implementation)
-	allUsers, err = repo.Read(ctx)
+	allUsers, err = repo.Read(ctx, "")
 	if err != nil {
 		t.Fatalf("Integration test - Final Read failed: %v", err)
 	}
@@ -657,17 +657,17 @@ func TestUserRepo_DatabaseError_Scenarios(t *testing.T) {
 		ctx := context.Background()
 
 		// All operations should fail with database connection errors
-		_, err := repo.Read(ctx)
+		_, err := repo.Read(ctx, "")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
 
-		_, err = repo.ReadById(ctx, "test")
+		_, err = repo.ReadById(ctx, "","test")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
 
-		_, err = repo.ReadByUsername(ctx, "test")
+		_, err = repo.ReadByUsername(ctx, "","test")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
@@ -727,7 +727,7 @@ func BenchmarkUserRepo_ReadById(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, err := repo.ReadById(ctx, user.ID)
+		_, err := repo.ReadById(ctx, "",user.ID)
 		if err != nil {
 			b.Fatalf("ReadById failed: %v", err)
 		}
@@ -743,7 +743,7 @@ func BenchmarkUserRepo_ReadByUsername(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, err := repo.ReadByUsername(ctx, user.Username)
+		_, err := repo.ReadByUsername(ctx, "",user.Username)
 		if err != nil {
 			b.Fatalf("ReadByUsername failed: %v", err)
 		}

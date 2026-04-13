@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"gorm.io/gorm"
@@ -22,8 +23,8 @@ func (sr *SummaryRepository) Create(ctx context.Context, s *domain.Summary) erro
 	return sr.db.WithContext(ctx).Create(s).Error
 }
 
-func (sr *SummaryRepository) Read(ctx context.Context) (summaries []*domain.Summary, err error) {
-	err = sr.db.WithContext(ctx).Find(&summaries).Limit(12).Error
+func (sr *SummaryRepository) Read(ctx context.Context, tenantID string) (summaries []*domain.Summary, err error) {
+	err = sr.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Find(&summaries).Limit(12).Error
 	return
 }
 

@@ -22,7 +22,7 @@ func NewAssortmentService(products ports.IProductRepository, groups ports.IProdu
 }
 
 // Product Groups
-func (s *AssortmentService) CreateProductGroup(ctx context.Context, productGroup ports.ProductGroupRequest) (*ports.ProductGroupResponse, error) {
+func (s *AssortmentService) CreateProductGroup(ctx context.Context, tenantID string, productGroup ports.ProductGroupRequest) (*ports.ProductGroupResponse, error) {
 	group := domain.ProductGroup{
 		Name:     productGroup.Name,
 		Desc:     productGroup.Desc,
@@ -41,8 +41,8 @@ func (s *AssortmentService) CreateProductGroup(ctx context.Context, productGroup
 	}, nil
 }
 
-func (s *AssortmentService) ReadProductGroups(ctx context.Context) ([]ports.ProductGroupResponse, error) {
-	groups, err := s.groups.Read(ctx)
+func (s *AssortmentService) ReadProductGroups(ctx context.Context, tenantID string) ([]ports.ProductGroupResponse, error) {
+	groups, err := s.groups.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -59,12 +59,12 @@ func (s *AssortmentService) ReadProductGroups(ctx context.Context) ([]ports.Prod
 	return response, nil
 }
 
-func (s *AssortmentService) ReadProductGroup(ctx context.Context, id string) (*ports.ProductGroupResponse, error) {
-	group, err := s.groups.ReadByID(ctx, id)
+func (s *AssortmentService) ReadProductGroup(ctx context.Context, tenantID, id string) (*ports.ProductGroupResponse, error) {
+	group, err := s.groups.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
-	deposit, err := s.products.GetDeposit(ctx, id)
+	deposit, err := s.products.GetDeposit(ctx, tenantID, id)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (s *AssortmentService) ReadProductGroup(ctx context.Context, id string) (*p
 	return res, nil
 }
 
-func (s *AssortmentService) UpdateProductGroup(ctx context.Context, id string, productGroup ports.ProductGroupRequest) (*ports.ProductGroupResponse, error) {
+func (s *AssortmentService) UpdateProductGroup(ctx context.Context, tenantID, id string, productGroup ports.ProductGroupRequest) (*ports.ProductGroupResponse, error) {
 	group := domain.ProductGroup{
 		Base:     domain.Base{ID: id},
 		Name:     productGroup.Name,
@@ -92,7 +92,7 @@ func (s *AssortmentService) UpdateProductGroup(ctx context.Context, id string, p
 		Priority: productGroup.Priority,
 	}
 
-	updated, err := s.groups.Update(ctx, group)
+	updated, err := s.groups.Update(ctx, tenantID, group)
 	if err != nil {
 		return nil, err
 	}
@@ -105,50 +105,34 @@ func (s *AssortmentService) UpdateProductGroup(ctx context.Context, id string, p
 	}, nil
 }
 
-func (s *AssortmentService) DeleteProductGroup(ctx context.Context, id string) error {
+func (s *AssortmentService) DeleteProductGroup(ctx context.Context, tenantID, id string) error {
 	group := domain.ProductGroup{
 		Base: domain.Base{ID: id},
 	}
-	return s.groups.Delete(ctx, group)
+	return s.groups.Delete(ctx, tenantID, group)
 }
 
-// Deposit
-// func (s *AssortmentService) GetDepositFromGroup(ctx context.Context, id string) (*ports.ProductResponse, error) {
-// 	d, err := s.products.GetDeposit(ctx, id)
-// 	if errors.Is(err, gorm.ErrRecordNotFound) {
-// 		return nil, nil
-// 	} else if err != nil {
-// 		return nil, err
-// 	}
-// 	return &ports.ProductResponse{
-// 		Price:   d.Price,
-// 		Active:  d.Active,
-// 		GroupId: d.ProductGroupID,
-// 	}, nil
-
-// }
-
-func (s *AssortmentService) SetDepositToGroup(ctx context.Context, id string, dpr ports.DepositProduct) error {
-	group, err := s.groups.ReadByID(ctx, id)
+func (s *AssortmentService) SetDepositToGroup(ctx context.Context, tenantID, id string, dpr ports.DepositProduct) error {
+	group, err := s.groups.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
-	_, err = s.products.SetOrUpdateDeposit(ctx, group.ID, dpr.Price, dpr.Active)
+	_, err = s.products.SetOrUpdateDeposit(ctx, tenantID, group.ID, dpr.Price, dpr.Active)
 	return err
 
 }
 
-func (s *AssortmentService) RemoveDepositFromGroup(ctx context.Context, id string) error {
-	group, err := s.groups.ReadByID(ctx, id)
+func (s *AssortmentService) RemoveDepositFromGroup(ctx context.Context, tenantID, id string) error {
+	group, err := s.groups.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
-	return s.products.DeleteDeposit(ctx, group.ID)
+	return s.products.DeleteDeposit(ctx, tenantID, group.ID)
 }
 
 // Products
-func (s *AssortmentService) ReadProducts(ctx context.Context) ([]*ports.ProductResponse, error) {
-	products, err := s.products.Read(ctx)
+func (s *AssortmentService) ReadProducts(ctx context.Context, tenantID string) ([]*ports.ProductResponse, error) {
+	products, err := s.products.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -167,8 +151,8 @@ func (s *AssortmentService) ReadProducts(ctx context.Context) ([]*ports.ProductR
 	return productResponse, nil
 }
 
-func (s *AssortmentService) ReadProductById(ctx context.Context, id string) (*ports.ProductResponse, error) {
-	product, err := s.products.ReadById(ctx, id)
+func (s *AssortmentService) ReadProductById(ctx context.Context, tenantID, id string) (*ports.ProductResponse, error) {
+	product, err := s.products.ReadById(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -182,8 +166,8 @@ func (s *AssortmentService) ReadProductById(ctx context.Context, id string) (*po
 	}, nil
 }
 
-func (s *AssortmentService) ReadProductsGroupById(ctx context.Context, id string) ([]*ports.ProductResponse, error) {
-	products, err := s.products.ReadByGroupId(ctx, id)
+func (s *AssortmentService) ReadProductsGroupById(ctx context.Context, tenantID, id string) ([]*ports.ProductResponse, error) {
+	products, err := s.products.ReadByGroupId(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +186,7 @@ func (s *AssortmentService) ReadProductsGroupById(ctx context.Context, id string
 	return productResponse, nil
 }
 
-func (s *AssortmentService) AddProductsToGroup(ctx context.Context, id string, products ...ports.ProductRequest) error {
+func (s *AssortmentService) AddProductsToGroup(ctx context.Context, tenantID, id string, products ...ports.ProductRequest) error {
 	var p []*domain.Product
 	for _, product := range products {
 		p = append(p, &domain.Product{
@@ -214,21 +198,21 @@ func (s *AssortmentService) AddProductsToGroup(ctx context.Context, id string, p
 		})
 	}
 
-	group, err := s.groups.ReadByID(ctx, id)
+	group, err := s.groups.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
 	return s.groups.AppendProducts(ctx, group, p...)
 }
 
-func (s *AssortmentService) RemoveProduct(ctx context.Context, id string) error {
+func (s *AssortmentService) RemoveProduct(ctx context.Context, tenantID, id string) error {
 	p := domain.Product{
 		Base: domain.Base{ID: id},
 	}
-	return s.products.Delete(ctx, p)
+	return s.products.Delete(ctx, tenantID, p)
 }
 
-func (s *AssortmentService) UpdateProduct(ctx context.Context, product ports.ProductRequest) (*ports.ProductResponse, error) {
+func (s *AssortmentService) UpdateProduct(ctx context.Context, tenantID string, product ports.ProductRequest) (*ports.ProductResponse, error) {
 	p := domain.Product{
 		Base:   domain.Base{ID: product.ID},
 		Name:   product.Name,
@@ -237,7 +221,7 @@ func (s *AssortmentService) UpdateProduct(ctx context.Context, product ports.Pro
 		Active: product.Active,
 	}
 
-	updated, err := s.products.Update(ctx, p)
+	updated, err := s.products.Update(ctx, tenantID, p)
 	if err != nil {
 		return nil, err
 	}
@@ -251,27 +235,27 @@ func (s *AssortmentService) UpdateProduct(ctx context.Context, product ports.Pro
 	}, nil
 }
 
-func (s *AssortmentService) ToggleProduct(ctx context.Context, productID string) error {
-	p, err := s.products.ReadById(ctx, productID)
+func (s *AssortmentService) ToggleProduct(ctx context.Context, tenantID, productID string) error {
+	p, err := s.products.ReadById(ctx, tenantID, productID)
 
 	if err != nil {
 		return err
 	}
 	p.Active = !p.Active
-	_, err = s.products.Update(ctx, *p)
+	_, err = s.products.Update(ctx, tenantID, *p)
 	return err
 }
 
 // Views
-func (s *AssortmentService) SetProductViews(ctx context.Context, id string, views ...*ports.ViewProductRequest) error {
+func (s *AssortmentService) SetProductViews(ctx context.Context, tenantID, id string, views ...*ports.ViewProductRequest) error {
 
 	return fmt.Errorf("not implemented yet")
 }
 
-func (s *AssortmentService) AddProductViews(ctx context.Context, id string, views ...*ports.ViewProductRequest) error {
+func (s *AssortmentService) AddProductViews(ctx context.Context, tenantID, id string, views ...*ports.ViewProductRequest) error {
 	return fmt.Errorf("not implemented yet")
 }
 
-func (s *AssortmentService) RemoveProductViews(ctx context.Context, id string, viewIds ...string) error {
+func (s *AssortmentService) RemoveProductViews(ctx context.Context, tenantID, id string, viewIds ...string) error {
 	return s.products.RemoveProductViews(ctx, id, viewIds...)
 }

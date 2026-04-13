@@ -4,6 +4,8 @@ import "database/sql"
 
 type TransactionHistory struct {
 	Base
+	TenantID      string `gorm:"size:36;index;not null"`
+	Tenant        Tenant `gorm:"foreignKey:TenantID"`
 	TransactionID string
 	Transaction   Transaction
 	AccountID     sql.NullString `gorm:"size:36"`

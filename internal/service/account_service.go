@@ -26,7 +26,7 @@ func NewAccountService(repo ports.IAccountRepository, groupRepo ports.IAccountGr
 }
 
 // Groups
-func (s *AccountService) CreateGroup(ctx context.Context, req ports.AccountGroupRequest) (*ports.AccountGroupResponse, error) {
+func (s *AccountService) CreateGroup(ctx context.Context, tenantID string, req ports.AccountGroupRequest) (*ports.AccountGroupResponse, error) {
 	group, err := s.groupRepo.Create(ctx, domain.AccountGroup{Name: req.Name})
 	if err != nil {
 		return nil, err
@@ -34,8 +34,8 @@ func (s *AccountService) CreateGroup(ctx context.Context, req ports.AccountGroup
 	return &ports.AccountGroupResponse{Id: group.ID, Name: group.Name}, nil
 }
 
-func (s *AccountService) GetAllGroups(ctx context.Context) ([]ports.AccountGroupResponse, error) {
-	groups, err := s.groupRepo.Read(ctx)
+func (s *AccountService) GetAllGroups(ctx context.Context, tenantID string) ([]ports.AccountGroupResponse, error) {
+	groups, err := s.groupRepo.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -46,12 +46,12 @@ func (s *AccountService) GetAllGroups(ctx context.Context) ([]ports.AccountGroup
 	return res, nil
 }
 
-func (s *AccountService) GetGroupAccounts(ctx context.Context, id string) ([]ports.AccountResponse, error) {
-	group, err := s.groupRepo.ReadById(ctx, id)
+func (s *AccountService) GetGroupAccounts(ctx context.Context, tenantID, id string) ([]ports.AccountResponse, error) {
+	group, err := s.groupRepo.ReadById(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
-	accounts, err := s.groupRepo.GetAccountsByGroupId(ctx, group.ID)
+	accounts, err := s.groupRepo.GetAccountsByGroupId(ctx, tenantID, group.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -70,14 +70,14 @@ func (s *AccountService) GetGroupAccounts(ctx context.Context, id string) ([]por
 	return res, nil
 }
 
-func (s *AccountService) DepositAmountGroup(ctx context.Context, userid, groupId string, req ports.AccDepositGroupRequest) (*ports.AccountGroupResponse, error) {
+func (s *AccountService) DepositAmountGroup(ctx context.Context, tenantID, userid, groupId string, req ports.AccDepositGroupRequest) (*ports.AccountGroupResponse, error) {
 
-	group, err := s.groupRepo.ReadById(ctx, groupId)
+	group, err := s.groupRepo.ReadById(ctx, tenantID, groupId)
 	if err != nil {
 		return nil, err
 	}
 
-	accounts, err := s.groupRepo.GetAccountsByGroupId(ctx, group.ID)
+	accounts, err := s.groupRepo.GetAccountsByGroupId(ctx, tenantID, group.ID)
 
 	for i := range accounts {
 		accounts[i].LastBalance = accounts[i].MainBalance + accounts[i].CreditBalance
@@ -86,13 +86,13 @@ func (s *AccountService) DepositAmountGroup(ctx context.Context, userid, groupId
 		accounts[i].LastDepositTime = sql.NullTime{Time: time.Now(), Valid: true}
 	}
 
-	accs, err := s.repo.UpdateMany(ctx, accounts)
+	accs, err := s.repo.UpdateMany(ctx, tenantID, accounts)
 	if err != nil {
 		return nil, err
 	}
 
 	// Log deposit action
-	if err := s.accountHistoryService.Log(ctx, userid, ports.LogRequest{
+	if err := s.accountHistoryService.Log(ctx, tenantID, userid, ports.LogRequest{
 		Amount:         req.Amount,
 		AccountGroupId: &groupId,
 		DepositType:    domain.DepositTypeFree,
@@ -109,18 +109,18 @@ func (s *AccountService) DepositAmountGroup(ctx context.Context, userid, groupId
 	return &ports.AccountGroupResponse{Id: group.ID, Name: group.Name, Accounts: res}, nil
 }
 
-func (s *AccountService) DeleteGroup(ctx context.Context, id string) (bool, error) {
-	return s.groupRepo.Delete(ctx, id)
+func (s *AccountService) DeleteGroup(ctx context.Context, tenantID, id string) (bool, error) {
+	return s.groupRepo.Delete(ctx, tenantID, id)
 }
 
-func (s *AccountService) GetAccountGroupHistory(ctx context.Context, groupid string) ([]*ports.AccountHistoryResponse, error) {
-	return s.accountHistoryService.GetByAccountGroupId(ctx, ports.HistoryTypeGroup, groupid)
+func (s *AccountService) GetAccountGroupHistory(ctx context.Context, tenantID, groupid string) ([]*ports.AccountHistoryResponse, error) {
+	return s.accountHistoryService.GetByAccountGroupId(ctx, tenantID, ports.HistoryTypeGroup, groupid)
 }
 
 // Accounts
-func (s *AccountService) Create(ctx context.Context, creator_id string, req ...ports.AccountRequest) ([]*ports.AccountGroupResponse, error) {
+func (s *AccountService) Create(ctx context.Context, tenantID, creator_id string, req ...ports.AccountRequest) ([]*ports.AccountGroupResponse, error) {
 	c := config.GetConfig().Account
-	groups, err := s.groupRepo.Read(ctx)
+	groups, err := s.groupRepo.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,15 +159,15 @@ func (s *AccountService) Create(ctx context.Context, creator_id string, req ...p
 			AccountId:     &acc.ID,
 		})
 	}
-	if err := s.accountHistoryService.Log(ctx, creator_id, logs...); err != nil {
+	if err := s.accountHistoryService.Log(ctx, tenantID, creator_id, logs...); err != nil {
 		return nil, err
 	}
 	return nil, nil
 }
 
-func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, error) {
-	groups, _ := s.groupRepo.Read(ctx)
-	accounts, err := s.repo.Read(ctx)
+func (s *AccountService) GetAll(ctx context.Context, tenantID string) ([]ports.AccountResponse, error) {
+	groups, _ := s.groupRepo.Read(ctx, tenantID)
+	accounts, err := s.repo.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -196,12 +196,12 @@ func (s *AccountService) GetAll(ctx context.Context) ([]ports.AccountResponse, e
 	return res, nil
 }
 
-func (s *AccountService) GetById(ctx context.Context, id string) (*ports.AccountResponse, error) {
-	acc, err := s.repo.ReadById(ctx, id)
+func (s *AccountService) GetById(ctx context.Context, tenantID, id string) (*ports.AccountResponse, error) {
+	acc, err := s.repo.ReadById(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
-	group, err := s.groupRepo.ReadById(ctx, acc.AccountGroupID)
+	group, err := s.groupRepo.ReadById(ctx, tenantID, acc.AccountGroupID)
 	if err != nil {
 		return nil, err
 	}
@@ -216,8 +216,8 @@ func (s *AccountService) GetById(ctx context.Context, id string) (*ports.Account
 	}, nil
 }
 
-func (s *AccountService) Update(ctx context.Context, req ports.AccountRequest) (*ports.AccountResponse, error) {
-	acc, err := s.repo.ReadById(ctx, req.Id)
+func (s *AccountService) Update(ctx context.Context, tenantID string, req ports.AccountRequest) (*ports.AccountResponse, error) {
+	acc, err := s.repo.ReadById(ctx, tenantID, req.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -225,15 +225,15 @@ func (s *AccountService) Update(ctx context.Context, req ports.AccountRequest) (
 	acc.Lastname = req.Lastname
 	acc.AccountGroupID = req.GroupId
 
-	updatedAcc, err := s.repo.Update(ctx, *acc)
+	updatedAcc, err := s.repo.Update(ctx, tenantID, *acc)
 	if err != nil {
 		return nil, err
 	}
 	return util.ToAccountResponse(updatedAcc), err
 }
 
-func (s *AccountService) DepositAmount(ctx context.Context, userid string, req ports.AccDepositRequest, accountId string) (*ports.AccountResponse, error) {
-	account, err := s.repo.ReadById(ctx, accountId)
+func (s *AccountService) DepositAmount(ctx context.Context, tenantID, userid string, req ports.AccDepositRequest, accountId string) (*ports.AccountResponse, error) {
+	account, err := s.repo.ReadById(ctx, tenantID, accountId)
 	if err != nil {
 		return nil, err
 	}
@@ -251,13 +251,13 @@ func (s *AccountService) DepositAmount(ctx context.Context, userid string, req p
 	account.LastDepositType = req.DepositType
 	account.LastDepositTime = sql.NullTime{Time: time.Now(), Valid: true}
 
-	updatedAcc, err := s.repo.Update(ctx, *account)
+	updatedAcc, err := s.repo.Update(ctx, tenantID, *account)
 	if err != nil {
 		return nil, err
 	}
 
 	// Log deposit action
-	if err := s.accountHistoryService.Log(ctx, userid, ports.LogRequest{
+	if err := s.accountHistoryService.Log(ctx, tenantID, userid, ports.LogRequest{
 		Amount:        req.Amount,
 		AccountId:     &updatedAcc.ID,
 		DepositType:   req.DepositType,
@@ -269,9 +269,9 @@ func (s *AccountService) DepositAmount(ctx context.Context, userid string, req p
 	return util.ToAccountResponse(updatedAcc), err
 }
 
-func (s *AccountService) DepositMany(ctx context.Context, userid string, req ports.AccDepositManyRequest) error {
+func (s *AccountService) DepositMany(ctx context.Context, tenantID, userid string, req ports.AccDepositManyRequest) error {
 	for _, accountId := range req.AccountIds {
-		_, err := s.DepositAmount(ctx, userid, ports.AccDepositRequest{
+		_, err := s.DepositAmount(ctx, tenantID, userid, ports.AccDepositRequest{
 			Amount:        req.Amount,
 			DepositType:   req.DepositType,
 			HistoryAction: req.HistoryAction,
@@ -284,8 +284,8 @@ func (s *AccountService) DepositMany(ctx context.Context, userid string, req por
 	return nil
 }
 
-func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId string, req ports.AccDebitRequest) (*ports.AccDebitResponse, error) {
-	account, err := s.repo.ReadById(ctx, accountId)
+func (s *AccountService) DebitAmount(ctx context.Context, tenantID, userid, accountId string, req ports.AccDebitRequest) (*ports.AccDebitResponse, error) {
+	account, err := s.repo.ReadById(ctx, tenantID, accountId)
 	if err != nil {
 		return nil, err
 	}
@@ -295,7 +295,7 @@ func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId stri
 	diff := account.CreditBalance - req.Amount
 	if diff < 0 {
 		// Log debit action
-		if err := s.accountHistoryService.Log(ctx, userid, ports.LogRequest{
+		if err := s.accountHistoryService.Log(ctx, tenantID, userid, ports.LogRequest{
 			Amount:        account.CreditBalance,
 			AccountId:     &accountId,
 			DepositType:   domain.DepositTypeFree,
@@ -306,7 +306,7 @@ func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId stri
 		}
 
 		account.CreditBalance = 0
-		account, err := s.repo.Update(ctx, *account)
+		account, err := s.repo.Update(ctx, tenantID, *account)
 		if err != nil {
 			return nil, err
 		}
@@ -316,7 +316,7 @@ func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId stri
 			NewBalance:    account.CreditBalance,
 		}, err
 	} else {
-		if err := s.accountHistoryService.Log(ctx, userid, ports.LogRequest{
+		if err := s.accountHistoryService.Log(ctx, tenantID, userid, ports.LogRequest{
 			Amount:        req.Amount,
 			AccountId:     &accountId,
 			DepositType:   domain.DepositTypeFree,
@@ -328,7 +328,7 @@ func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId stri
 
 		account.CreditBalance -= req.Amount
 
-		updatedAcc, err := s.repo.Update(ctx, *account)
+		updatedAcc, err := s.repo.Update(ctx, tenantID, *account)
 		if err != nil {
 			return nil, err
 		}
@@ -341,19 +341,19 @@ func (s *AccountService) DebitAmount(ctx context.Context, userid, accountId stri
 
 }
 
-func (s *AccountService) CorrectionAmount(ctx context.Context, userid, accountId string, req ports.AccCorrectionRequest) (*ports.AccountResponse, error) {
-	account, err := s.repo.ReadById(ctx, accountId)
+func (s *AccountService) CorrectionAmount(ctx context.Context, tenantID, userid, accountId string, req ports.AccCorrectionRequest) (*ports.AccountResponse, error) {
+	account, err := s.repo.ReadById(ctx, tenantID, accountId)
 	if err != nil {
 		return nil, err
 	}
 
 	account.CreditBalance = req.NewBalance
-	account, err = s.repo.Update(ctx, *account)
+	account, err = s.repo.Update(ctx, tenantID, *account)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.accountHistoryService.Log(ctx, userid, ports.LogRequest{
+	if err := s.accountHistoryService.Log(ctx, tenantID, userid, ports.LogRequest{
 		AccountId:     &accountId,
 		Amount:        req.NewBalance,
 		HistoryAction: domain.HistoryCorrectionAction,
@@ -365,11 +365,10 @@ func (s *AccountService) CorrectionAmount(ctx context.Context, userid, accountId
 	return util.ToAccountResponse(account), err
 }
 
-func (s *AccountService) GetAccountHistory(ctx context.Context, accountid string) ([]*ports.AccountHistoryResponse, error) {
-	return s.accountHistoryService.GetByAccountId(ctx, ports.HistoryTypeAccount, accountid)
+func (s *AccountService) GetAccountHistory(ctx context.Context, tenantID, accountid string) ([]*ports.AccountHistoryResponse, error) {
+	return s.accountHistoryService.GetByAccountId(ctx, tenantID, ports.HistoryTypeAccount, accountid)
 }
 
-func (s *AccountService) Delete(ctx context.Context, id string) (bool, error) {
-	return s.repo.Delete(ctx, id)
+func (s *AccountService) Delete(ctx context.Context, tenantID, id string) (bool, error) {
+	return s.repo.Delete(ctx, tenantID, id)
 }
-

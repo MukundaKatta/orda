@@ -18,7 +18,8 @@ func NewUserHandlers(service ports.IUserService) *UserHandlers {
 }
 
 func (h *UserHandlers) GetAll(c *fiber.Ctx) error {
-	res, err := h.service.GetAllUsers(c.Context())
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.service.GetAllUsers(c.Context(), tenantID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get users"})
 	}
@@ -26,12 +27,13 @@ func (h *UserHandlers) GetAll(c *fiber.Ctx) error {
 }
 
 func (h *UserHandlers) Register(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.UserRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
-	res, err := h.service.Create(c.Context(), req)
+	res, err := h.service.Create(c.Context(), tenantID, req)
 	if err != nil {
 		fmt.Printf("Failed to create user: %s\n", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("Failed to create user: %s", err)})
@@ -40,8 +42,9 @@ func (h *UserHandlers) Register(c *fiber.Ctx) error {
 }
 
 func (h *UserHandlers) GetOne(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.service.GetUserById(c.Context(), id)
+	res, err := h.service.GetUserById(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to get user"})
 	}
@@ -49,13 +52,14 @@ func (h *UserHandlers) GetOne(c *fiber.Ctx) error {
 }
 
 func (h *UserHandlers) Update(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.UserRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 	req.Id = c.Params("id")
 
-	res, err := h.service.Update(c.Context(), req)
+	res, err := h.service.Update(c.Context(), tenantID, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("Failed to update user: %s", err)})
 	}
@@ -63,8 +67,9 @@ func (h *UserHandlers) Update(c *fiber.Ctx) error {
 }
 
 func (h *UserHandlers) Delete(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	err := h.service.Delete(c.Context(), id)
+	err := h.service.Delete(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": fmt.Sprintf("Failed to delete user: %s", err)})
 	}

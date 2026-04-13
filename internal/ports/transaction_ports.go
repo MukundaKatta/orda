@@ -77,12 +77,12 @@ type TransactionViewSummaryResponse []struct {
 
 type ITransactionRepository interface {
 	Create(ctx context.Context, transaction *domain.Transaction) (*domain.Transaction, error)
-	Read(ctx context.Context) ([]*domain.Transaction, error)
-	ReadByDate(ctx context.Context, date string, payment_option ...uint8) ([]*domain.Transaction, error)
-	ReadByDateRange(ctx context.Context, from, to time.Time, payment_option ...uint8) ([]*domain.Transaction, error)
-	ReadByID(ctx context.Context, id string) (*domain.Transaction, error)
-	Update(ctx context.Context, transaction domain.Transaction) (*domain.Transaction, error)
-	Delete(ctx context.Context, transaction domain.Transaction) error
+	Read(ctx context.Context, tenantID string) ([]*domain.Transaction, error)
+	ReadByDate(ctx context.Context, tenantID, date string, payment_option ...uint8) ([]*domain.Transaction, error)
+	ReadByDateRange(ctx context.Context, tenantID string, from, to time.Time, payment_option ...uint8) ([]*domain.Transaction, error)
+	ReadByID(ctx context.Context, tenantID, id string) (*domain.Transaction, error)
+	Update(ctx context.Context, tenantID string, transaction domain.Transaction) (*domain.Transaction, error)
+	Delete(ctx context.Context, tenantID string, transaction domain.Transaction) error
 	RunQuery(ctx context.Context, query string, args ...any) *gorm.DB
 }
 
@@ -91,18 +91,18 @@ type ITransactionItemRepository interface {
 }
 
 type ITransactionService interface {
-	Create(ctx context.Context, userid string, t TransactionRequest) (*TransactionResponse, error)
-	CreateWithAccount(ctx context.Context, userid string, t TransactionRequest) (*TransactionResponse, error)
-	Read(ctx context.Context) ([]*TransactionResponse, error)
-	ReadByID(ctx context.Context, id string) (*TransactionResponse, error)
-	ReadByDate(ctx context.Context, date string) ([]*TransactionResponse, error)
-	ReadByDateRange(ctx context.Context, from, to time.Time) ([]*TransactionResponse, error)
-	ReadPaymentSummary(ctx context.Context, from, to time.Time) (TransactionPaymentSummaryResponse, error)
-	ReadProductSummary(ctx context.Context, from, to time.Time) (TransactionProductSummaryResponse, error)
-	ReadViewSummary(ctx context.Context, from, to time.Time) (TransactionViewSummaryResponse, error)
-	ReadItemsByTransactionID(ctx context.Context, transactionID string) ([]*TransactionResponse, error)
-	Update(ctx context.Context, t TransactionRequest) (*TransactionResponse, error)
-	Delete(ctx context.Context, id string) error
+	Create(ctx context.Context, tenantID, userid string, t TransactionRequest) (*TransactionResponse, error)
+	CreateWithAccount(ctx context.Context, tenantID, userid string, t TransactionRequest) (*TransactionResponse, error)
+	Read(ctx context.Context, tenantID string) ([]*TransactionResponse, error)
+	ReadByID(ctx context.Context, tenantID, id string) (*TransactionResponse, error)
+	ReadByDate(ctx context.Context, tenantID, date string) ([]*TransactionResponse, error)
+	ReadByDateRange(ctx context.Context, tenantID string, from, to time.Time) ([]*TransactionResponse, error)
+	ReadPaymentSummary(ctx context.Context, tenantID string, from, to time.Time) (TransactionPaymentSummaryResponse, error)
+	ReadProductSummary(ctx context.Context, tenantID string, from, to time.Time) (TransactionProductSummaryResponse, error)
+	ReadViewSummary(ctx context.Context, tenantID string, from, to time.Time) (TransactionViewSummaryResponse, error)
+	ReadItemsByTransactionID(ctx context.Context, tenantID, transactionID string) ([]*TransactionResponse, error)
+	Update(ctx context.Context, tenantID string, t TransactionRequest) (*TransactionResponse, error)
+	Delete(ctx context.Context, tenantID, id string) error
 }
 
 type ITransactionHandlers interface {

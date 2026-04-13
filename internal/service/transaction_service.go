@@ -30,11 +30,11 @@ func NewTransactionService(tr ports.ITransactionRepository, tir ports.ITransacti
 
 var _ ports.ITransactionService = (*TransactionService)(nil)
 
-func (s *TransactionService) Create(ctx context.Context, userid string, t ports.TransactionRequest) (*ports.TransactionResponse, error) {
+func (s *TransactionService) Create(ctx context.Context, tenantID, userid string, t ports.TransactionRequest) (*ports.TransactionResponse, error) {
 	productIds := util.MapSlice(t.Items, func(i ports.ItemRequest) string {
 		return i.Id
 	})
-	products, err := s.productRepo.ReadByIds(ctx, productIds...)
+	products, err := s.productRepo.ReadByIds(ctx, tenantID, productIds...)
 	if err != nil {
 		return nil, err
 	}
@@ -51,6 +51,7 @@ func (s *TransactionService) Create(ctx context.Context, userid string, t ports.
 	}
 
 	transaction := &domain.Transaction{
+		TenantID:      tenantID,
 		PaymentOption: t.PaymentOption,
 		UserID:        userid,
 		AccountID:     sql.NullString{Valid: false},
@@ -73,12 +74,12 @@ func (s *TransactionService) Create(ctx context.Context, userid string, t ports.
 
 }
 
-func (s *TransactionService) CreateWithAccount(ctx context.Context, userid string, req ports.TransactionRequest) (*ports.TransactionResponse, error) {
+func (s *TransactionService) CreateWithAccount(ctx context.Context, tenantID, userid string, req ports.TransactionRequest) (*ports.TransactionResponse, error) {
 	// Products
 	productIds := util.MapSlice(req.Items, func(i ports.ItemRequest) string {
 		return i.Id
 	})
-	products, err := s.productRepo.ReadByIds(ctx, productIds...)
+	products, err := s.productRepo.ReadByIds(ctx, tenantID, productIds...)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +104,7 @@ func (s *TransactionService) CreateWithAccount(ctx context.Context, userid strin
 		})
 	}
 
-	acc, err := s.accountService.GetById(ctx, req.AccountID)
+	acc, err := s.accountService.GetById(ctx, tenantID, req.AccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +114,7 @@ func (s *TransactionService) CreateWithAccount(ctx context.Context, userid strin
 	}
 
 	transaction, err := s.repo.Create(ctx, &domain.Transaction{
+		TenantID:      tenantID,
 		PaymentOption: req.PaymentOption,
 		UserID:        userid,
 		AccountID:     sql.NullString{String: req.AccountID, Valid: true},
@@ -124,7 +126,7 @@ func (s *TransactionService) CreateWithAccount(ctx context.Context, userid strin
 		return nil, err
 	}
 
-	debitAmount, err := s.accountService.DebitAmount(ctx, userid, acc.Id, ports.AccDebitRequest{
+	debitAmount, err := s.accountService.DebitAmount(ctx, tenantID, userid, acc.Id, ports.AccDebitRequest{
 		Amount:        total,
 		TransactionId: transaction.ID,
 	})
@@ -135,13 +137,14 @@ func (s *TransactionService) CreateWithAccount(ctx context.Context, userid strin
 
 	transaction.TotalCredit = total - debitAmount.RemainingCash
 
-	updatedTransaction, err := s.repo.Update(ctx, *transaction)
+	updatedTransaction, err := s.repo.Update(ctx, tenantID, *transaction)
 	if err != nil {
 		return nil, err
 	}
 
 	if debitAmount.RemainingCash > 0 {
 		_, err := s.repo.Create(ctx, &domain.Transaction{
+			TenantID:      tenantID,
 			PaymentOption: domain.PaymentOptionCash,
 			UserID:        userid,
 			AccountID:     sql.NullString{String: req.AccountID, Valid: true},
@@ -163,8 +166,8 @@ func (s *TransactionService) CreateWithAccount(ctx context.Context, userid strin
 	}, nil
 }
 
-func (s *TransactionService) Read(ctx context.Context) ([]*ports.TransactionResponse, error) {
-	t, err := s.repo.Read(ctx)
+func (s *TransactionService) Read(ctx context.Context, tenantID string) ([]*ports.TransactionResponse, error) {
+	t, err := s.repo.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -181,8 +184,8 @@ func (s *TransactionService) Read(ctx context.Context) ([]*ports.TransactionResp
 
 }
 
-func (s *TransactionService) ReadByDate(ctx context.Context, date string) ([]*ports.TransactionResponse, error) {
-	t, err := s.repo.ReadByDate(ctx, date)
+func (s *TransactionService) ReadByDate(ctx context.Context, tenantID, date string) ([]*ports.TransactionResponse, error) {
+	t, err := s.repo.ReadByDate(ctx, tenantID, date)
 	if err != nil {
 		return nil, err
 	}
@@ -205,8 +208,8 @@ func (s *TransactionService) ReadByDate(ctx context.Context, date string) ([]*po
 	return res, nil
 }
 
-func (s *TransactionService) ReadByDateRange(ctx context.Context, from, to time.Time) ([]*ports.TransactionResponse, error) {
-	t, err := s.repo.ReadByDateRange(ctx, from, to)
+func (s *TransactionService) ReadByDateRange(ctx context.Context, tenantID string, from, to time.Time) ([]*ports.TransactionResponse, error) {
+	t, err := s.repo.ReadByDateRange(ctx, tenantID, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -229,12 +232,12 @@ func (s *TransactionService) ReadByDateRange(ctx context.Context, from, to time.
 	return res, nil
 }
 
-func (s *TransactionService) ReadPaymentSummary(ctx context.Context, from, to time.Time) (ports.TransactionPaymentSummaryResponse, error) {
+func (s *TransactionService) ReadPaymentSummary(ctx context.Context, tenantID string, from, to time.Time) (ports.TransactionPaymentSummaryResponse, error) {
 	res := []struct {
 		PaymentOption uint8
 		Sum           int32
 	}{}
-	err := s.repo.RunQuery(ctx, database.Q_transaction_history_date, from, to).Scan(&res).Error
+	err := s.repo.RunQuery(ctx, database.Q_transaction_history_date, tenantID, from, to).Scan(&res).Error
 	if err != nil {
 		return nil, err
 	}
@@ -245,21 +248,21 @@ func (s *TransactionService) ReadPaymentSummary(ctx context.Context, from, to ti
 	return summary, err
 }
 
-func (s *TransactionService) ReadProductSummary(ctx context.Context, from, to time.Time) (ports.TransactionProductSummaryResponse, error) {
+func (s *TransactionService) ReadProductSummary(ctx context.Context, tenantID string, from, to time.Time) (ports.TransactionProductSummaryResponse, error) {
 	res := ports.TransactionProductSummaryResponse{}
-	err := s.repo.RunQuery(ctx, database.Q_transaction_products_between_datetime, from, to).Scan(&res).Error
+	err := s.repo.RunQuery(ctx, database.Q_transaction_products_between_datetime, tenantID, from, to).Scan(&res).Error
 	return res, err
 }
 
-func (s *TransactionService) ReadViewSummary(ctx context.Context, from, to time.Time) (ports.TransactionViewSummaryResponse, error) {
+func (s *TransactionService) ReadViewSummary(ctx context.Context, tenantID string, from, to time.Time) (ports.TransactionViewSummaryResponse, error) {
 	res := ports.TransactionViewSummaryResponse{}
-	err := s.repo.RunQuery(ctx, database.Q_transaction_views_between_datetime, from, to).Scan(&res).Error
+	err := s.repo.RunQuery(ctx, database.Q_transaction_views_between_datetime, tenantID, from, to).Scan(&res).Error
 	return res, err
 }
 
-func (s *TransactionService) ReadByID(ctx context.Context, id string) (*ports.TransactionResponse, error) {
+func (s *TransactionService) ReadByID(ctx context.Context, tenantID, id string) (*ports.TransactionResponse, error) {
 
-	t, err := s.repo.ReadByID(ctx, id)
+	t, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -267,29 +270,17 @@ func (s *TransactionService) ReadByID(ctx context.Context, id string) (*ports.Tr
 		TransactionID: t.ID,
 		Total:         t.Total,
 		ItemsLength:   len(t.Items),
-		// AccountType:   int(t.AccountType),
-
-		// Account:       fmt.Sprintf("%s %s", t.Account.Firstname, t.Account.Lastname),
 	}, nil
 }
 
-func (s *TransactionService) ReadItemsByTransactionID(ctx context.Context, transactionID string) ([]*ports.TransactionResponse, error) {
-
-	// items, err := s.TransactionItemRepository.ReadByTransactionID(ctx, transactionID)
-	// if err != nil {
-	// 	return nil, err
-
-	// }
-	// var res []*ports.TransactionResponse
-	//
-
+func (s *TransactionService) ReadItemsByTransactionID(ctx context.Context, tenantID, transactionID string) ([]*ports.TransactionResponse, error) {
 	return nil, fmt.Errorf("Not implemented")
 }
 
-func (s *TransactionService) Update(ctx context.Context, t ports.TransactionRequest) (*ports.TransactionResponse, error) {
+func (s *TransactionService) Update(ctx context.Context, tenantID string, t ports.TransactionRequest) (*ports.TransactionResponse, error) {
 	return nil, fmt.Errorf("Not implemented")
 }
 
-func (s *TransactionService) Delete(ctx context.Context, id string) error {
-	return s.repo.Delete(ctx, domain.Transaction{Base: domain.Base{ID: id}})
+func (s *TransactionService) Delete(ctx context.Context, tenantID, id string) error {
+	return s.repo.Delete(ctx, tenantID, domain.Transaction{Base: domain.Base{ID: id}})
 }

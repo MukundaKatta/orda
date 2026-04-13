@@ -50,8 +50,8 @@ func (r *StatisticsRepo) prepareStatements() error {
 	return nil
 }
 
-func (r *StatisticsRepo) GetTransactionCntDates(ctx context.Context, year int) (ports.TransactionCntDates, error) {
-	rows, err := r.stmts["getTransactionDays"].QueryContext(ctx, year)
+func (r *StatisticsRepo) GetTransactionCntDates(ctx context.Context, tenantID string, year int) (ports.TransactionCntDates, error) {
+	rows, err := r.stmts["getTransactionDays"].QueryContext(ctx, tenantID, year)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query transaction days: %w", err)
 	}
@@ -68,8 +68,8 @@ func (r *StatisticsRepo) GetTransactionCntDates(ctx context.Context, year int) (
 	return results, nil
 }
 
-func (r *StatisticsRepo) GetTransactionDates(ctx context.Context, startDate, endDate *time.Time) ([]*time.Time, error) {
-	datesRows, err := r.stmts["getTransactionDates"].QueryContext(ctx, startDate, startDate, endDate, endDate)
+func (r *StatisticsRepo) GetTransactionDates(ctx context.Context, tenantID string, startDate, endDate *time.Time) ([]*time.Time, error) {
+	datesRows, err := r.stmts["getTransactionDates"].QueryContext(ctx, tenantID, startDate, startDate, endDate, endDate)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query transaction dates for date range: %w", err)
 	}
@@ -87,8 +87,8 @@ func (r *StatisticsRepo) GetTransactionDates(ctx context.Context, startDate, end
 	return dates, nil
 }
 
-func (r *StatisticsRepo) GetProductsForDateRange(ctx context.Context, startDate, endDate time.Time) (ports.ProductsForDateRange, error) {
-	rows, err := r.stmts["getProductsForDateRange"].QueryContext(ctx, startDate, endDate)
+func (r *StatisticsRepo) GetProductsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (ports.ProductsForDateRange, error) {
+	rows, err := r.stmts["getProductsForDateRange"].QueryContext(ctx, tenantID, startDate, endDate)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query transaction days: %w", err)
 	}
@@ -108,9 +108,9 @@ func (r *StatisticsRepo) GetProductsForDateRange(ctx context.Context, startDate,
 
 }
 
-func (r *StatisticsRepo) GetProductQtyForDateRange(ctx context.Context, startDate, endDate time.Time, productId string) ([]*int32, error) {
+func (r *StatisticsRepo) GetProductQtyForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time, productId string) ([]*int32, error) {
 
-	rows, err := r.stmts["getProductQuantityForDateRange"].QueryContext(ctx, startDate, endDate, productId)
+	rows, err := r.stmts["getProductQuantityForDateRange"].QueryContext(ctx, tenantID, startDate, endDate, productId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query product quantity for date range: %w", err)
 	}
@@ -128,7 +128,7 @@ func (r *StatisticsRepo) GetProductQtyForDateRange(ctx context.Context, startDat
 	return result, nil
 }
 
-func (r *StatisticsRepo) ProductsExists(ctx context.Context, ids []string) (bool, error) {
+func (r *StatisticsRepo) ProductsExists(ctx context.Context, tenantID string, ids []string) (bool, error) {
 	if len(ids) == 0 {
 		return false, nil
 	}
@@ -153,8 +153,8 @@ func (r *StatisticsRepo) ProductsExists(ctx context.Context, ids []string) (bool
 	return allExist, nil
 }
 
-func (r *StatisticsRepo) GetPaymentOptionsForDateRange(ctx context.Context, startDate, endDate time.Time) (ports.PaymentOptionsForDateRange, error) {
-	rows, err := r.stmts["getPaymentOptionsForDateRange"].QueryContext(ctx, startDate, endDate)
+func (r *StatisticsRepo) GetPaymentOptionsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (ports.PaymentOptionsForDateRange, error) {
+	rows, err := r.stmts["getPaymentOptionsForDateRange"].QueryContext(ctx, tenantID, startDate, endDate)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query payment options for date range: %w", err)
 	}

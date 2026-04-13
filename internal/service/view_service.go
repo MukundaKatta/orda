@@ -21,19 +21,19 @@ func NewViewService(vr ports.IViewRepository, vpr ports.IViewProductRepository) 
 
 var _ ports.IViewService = (*ViewService)(nil)
 
-func (s *ViewService) Create(ctx context.Context, view ports.ViewRequest) (*ports.ViewResponse, error) {
-	v, err := s.repo.Create(ctx, domain.View{Name: view.Name, Desc: view.Desc})
+func (s *ViewService) Create(ctx context.Context, tenantID string, view ports.ViewRequest) (*ports.ViewResponse, error) {
+	v, err := s.repo.Create(ctx, domain.View{TenantID: tenantID, Name: view.Name, Desc: view.Desc})
 	if err != nil {
 		return nil, err
 	}
 	if err := s.repo.ReplaceRoles(ctx, v, view.Roles...); err != nil {
 		return nil, err
 	}
-	return s.ReadOne(ctx, v.ID)
+	return s.ReadOne(ctx, tenantID, v.ID)
 }
 
-func (s *ViewService) ReadMany(ctx context.Context) ([]*ports.ViewResponse, error) {
-	views, err := s.repo.Read(ctx)
+func (s *ViewService) ReadMany(ctx context.Context, tenantID string) ([]*ports.ViewResponse, error) {
+	views, err := s.repo.Read(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -51,8 +51,8 @@ func (s *ViewService) ReadMany(ctx context.Context) ([]*ports.ViewResponse, erro
 	return res, nil
 }
 
-func (s *ViewService) ReadOne(ctx context.Context, id string) (*ports.ViewResponse, error) {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) ReadOne(ctx context.Context, tenantID, id string) (*ports.ViewResponse, error) {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -98,9 +98,9 @@ func (s *ViewService) ReadOne(ctx context.Context, id string) (*ports.ViewRespon
 	}, nil
 }
 
-func (s *ViewService) Update(ctx context.Context, id string, view ports.ViewRequest) (*ports.ViewResponse, error) {
+func (s *ViewService) Update(ctx context.Context, tenantID, id string, view ports.ViewRequest) (*ports.ViewResponse, error) {
 
-	v, err := s.repo.Update(ctx, domain.View{Base: domain.Base{ID: id}, Name: view.Name, Desc: view.Desc})
+	v, err := s.repo.Update(ctx, tenantID, domain.View{Base: domain.Base{ID: id}, Name: view.Name, Desc: view.Desc})
 	if err != nil {
 		return nil, err
 	}
@@ -111,20 +111,20 @@ func (s *ViewService) Update(ctx context.Context, id string, view ports.ViewRequ
 	}, nil
 }
 
-func (s *ViewService) Delete(ctx context.Context, id string) error {
-	return s.repo.Delete(ctx, domain.View{Base: domain.Base{ID: id}})
+func (s *ViewService) Delete(ctx context.Context, tenantID, id string) error {
+	return s.repo.Delete(ctx, tenantID, domain.View{Base: domain.Base{ID: id}})
 }
 
-func (s *ViewService) SetRoles(ctx context.Context, id string, roleIds ...string) error {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) SetRoles(ctx context.Context, tenantID, id string, roleIds ...string) error {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
 	return s.repo.ReplaceRoles(ctx, view, roleIds...)
 }
 
-func (s *ViewService) GetRoles(ctx context.Context, id string) ([]*ports.RoleResponse, error) {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) GetRoles(ctx context.Context, tenantID, id string) ([]*ports.RoleResponse, error) {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -144,16 +144,16 @@ func (s *ViewService) GetRoles(ctx context.Context, id string) ([]*ports.RoleRes
 	return roleResponses, nil
 }
 
-func (s *ViewService) RemoveRoles(ctx context.Context, id string, roleIds ...string) error {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) RemoveRoles(ctx context.Context, tenantID, id string, roleIds ...string) error {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
 	return s.repo.ReplaceRoles(ctx, view, roleIds...)
 }
 
-func (s *ViewService) GetProducts(ctx context.Context, id string) ([]*ports.ViewProductResponse, error) {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) GetProducts(ctx context.Context, tenantID, id string) ([]*ports.ViewProductResponse, error) {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -180,8 +180,8 @@ func (s *ViewService) GetProducts(ctx context.Context, id string) ([]*ports.View
 	return productResponses, nil
 }
 
-func (s *ViewService) SetProducts(ctx context.Context, id string, products ...*ports.ViewProductRequest) error {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) SetProducts(ctx context.Context, tenantID, id string, products ...*ports.ViewProductRequest) error {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
@@ -198,8 +198,8 @@ func (s *ViewService) SetProducts(ctx context.Context, id string, products ...*p
 	return s.repo.ReplaceViewProducts(ctx, view, vps...)
 }
 
-func (s *ViewService) AddProducts(ctx context.Context, id string, products ...*ports.ViewProductRequest) error {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) AddProducts(ctx context.Context, tenantID, id string, products ...*ports.ViewProductRequest) error {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
@@ -216,8 +216,8 @@ func (s *ViewService) AddProducts(ctx context.Context, id string, products ...*p
 	return s.repo.AppendViewProducts(ctx, view, vps...)
 }
 
-func (s *ViewService) RemoveProducts(ctx context.Context, id string, productsIds ...string) error {
-	view, err := s.repo.ReadByID(ctx, id)
+func (s *ViewService) RemoveProducts(ctx context.Context, tenantID, id string, productsIds ...string) error {
+	view, err := s.repo.ReadByID(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}

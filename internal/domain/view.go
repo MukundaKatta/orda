@@ -10,6 +10,8 @@ type Roles []Role
 
 type View struct {
 	Base
+	TenantID string `gorm:"size:36;index;not null"`
+	Tenant   Tenant `gorm:"foreignKey:TenantID"`
 	Name     string
 	Desc     string
 	Products Products `gorm:"many2many:view_products;constraint:OnDelete:CASCADE;"`

@@ -15,6 +15,8 @@ const (
 
 type Transaction struct {
 	Base
+	TenantID      string            `gorm:"size:36;index;not null"`
+	Tenant        Tenant            `gorm:"foreignKey:TenantID"`
 	Items         []TransactionItem `gorm:"constraint:OnDelete:CASCADE"`
 	PaymentOption PaymentOption     `gorm:"index"`
 	Total         int32

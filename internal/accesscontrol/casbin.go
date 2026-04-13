@@ -6,7 +6,6 @@ import (
 	"github.com/casbin/casbin/v3"
 	gormadapter "github.com/casbin/gorm-adapter/v3"
 	_ "github.com/go-sql-driver/mysql"
-	"github.com/gofiber/fiber/v2/log"
 	"github.com/scharph/orda/internal/config"
 )
 
@@ -34,22 +33,5 @@ func enforcer() (*casbin.Enforcer, error) {
 
 	e.LoadPolicy()
 
-	if err := initPolicies(e); err != nil {
-		return nil, err
-	}
 	return e, nil
-}
-
-func initPolicies(e *casbin.Enforcer) error {
-	for _, o := range obj {
-		for _, a := range act {
-			has, err := e.HasPolicy(admin, o, a)
-			if !has || err != nil {
-				// log.SetLevel(log.LevelInfo)
-				log.Debugf("Adding initial policy: '%s:%s:%s'", admin, o, a)
-				e.AddPolicy(admin, o, a)
-			}
-		}
-	}
-	return e.SavePolicy()
 }

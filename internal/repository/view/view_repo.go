@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"gorm.io/gorm"
@@ -25,17 +26,17 @@ func (r *ViewRepo) Create(ctx context.Context, view domain.View) (*domain.View, 
 	return &view, nil
 }
 
-func (r *ViewRepo) Read(ctx context.Context) ([]*domain.View, error) {
+func (r *ViewRepo) Read(ctx context.Context, tenantID string) ([]*domain.View, error) {
 	var views []*domain.View
-	if err := r.db.Preload("Roles").Preload("Products").Find(&views).Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Preload("Roles").Preload("Products").Find(&views).Error; err != nil {
 		return nil, err
 	}
 	return views, nil
 }
 
-func (r *ViewRepo) ReadByID(ctx context.Context, id string) (*domain.View, error) {
+func (r *ViewRepo) ReadByID(ctx context.Context, tenantID, id string) (*domain.View, error) {
 	var view domain.View
-	if err := r.db.Model(&domain.View{}).
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).
 		Preload("Products").
 		Preload("Roles").
 		First(&view, "id = ?", id).Error; err != nil {
@@ -44,7 +45,7 @@ func (r *ViewRepo) ReadByID(ctx context.Context, id string) (*domain.View, error
 	return &view, nil
 }
 
-func (r *ViewRepo) ReadByRoleId(ctx context.Context, roleId string) ([]*domain.View, error) {
+func (r *ViewRepo) ReadByRoleId(ctx context.Context, tenantID, roleId string) ([]*domain.View, error) {
 	var viewIds []string
 	if err := r.db.Model(&domain.ViewRole{}).Select("view_id").
 		Where("role_id = ?", roleId).
@@ -59,14 +60,14 @@ func (r *ViewRepo) ReadByRoleId(ctx context.Context, roleId string) ([]*domain.V
 	return views, nil
 }
 
-func (r *ViewRepo) Update(ctx context.Context, view domain.View) (*domain.View, error) {
+func (r *ViewRepo) Update(ctx context.Context, tenantID string, view domain.View) (*domain.View, error) {
 	if err := r.db.Model(&view).Updates(view).Error; err != nil {
 		return nil, err
 	}
 	return &view, nil
 }
 
-func (r *ViewRepo) Delete(ctx context.Context, view domain.View) error {
+func (r *ViewRepo) Delete(ctx context.Context, tenantID string, view domain.View) error {
 	if err := r.db.Model(&domain.ViewProduct{}).Where("view_id = ?", view.ID).Delete(&domain.ViewProduct{}).Error; err != nil {
 		return err
 	}

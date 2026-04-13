@@ -16,13 +16,13 @@ func NewAccountHandlers(service ports.IAccountService) *AccountHandlers {
 }
 
 func (h *AccountHandlers) CreateGroup(c *fiber.Ctx) error {
-
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.AccountGroupRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
-	res, err := h.service.CreateGroup(c.Context(), req)
+	res, err := h.service.CreateGroup(c.Context(), tenantID, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to create group"})
 
@@ -32,13 +32,14 @@ func (h *AccountHandlers) CreateGroup(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) Create(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.AccountRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
 	userID := c.Locals("userid").(string)
-	res, err := h.service.Create(c.Context(), userID, req)
+	res, err := h.service.Create(c.Context(), tenantID, userID, req)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to create account"})
 	}
@@ -46,13 +47,14 @@ func (h *AccountHandlers) Create(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) CreateMany(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := []ports.AccountRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
 	userID := c.Locals("userid").(string)
-	res, err := h.service.Create(c.Context(), userID, req...)
+	res, err := h.service.Create(c.Context(), tenantID, userID, req...)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Failed to create account"})
 	}
@@ -60,7 +62,8 @@ func (h *AccountHandlers) CreateMany(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetAll(c *fiber.Ctx) error {
-	res, err := h.service.GetAll(c.Context())
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.service.GetAll(c.Context(), tenantID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get accounts"})
 	}
@@ -72,7 +75,8 @@ func (h *AccountHandlers) GetAll(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetById(c *fiber.Ctx) error {
-	res, err := h.service.GetById(c.Context(), c.Params("id"))
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.service.GetById(c.Context(), tenantID, c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get account"})
 	}
@@ -83,13 +87,14 @@ func (h *AccountHandlers) GetById(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) Update(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	req := ports.AccountRequest{}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid user data"})
 	}
 
 	req.Id = c.Params("id")
-	res, err := h.service.Update(c.Context(), req)
+	res, err := h.service.Update(c.Context(), tenantID, req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to update account"})
 	}
@@ -97,7 +102,8 @@ func (h *AccountHandlers) Update(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetAllGroups(c *fiber.Ctx) error {
-	res, err := h.service.GetAllGroups(c.Context())
+	tenantID := c.Locals("tenant_id").(string)
+	res, err := h.service.GetAllGroups(c.Context(), tenantID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get groups"})
 	}
@@ -108,8 +114,9 @@ func (h *AccountHandlers) GetAllGroups(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetGroupAccounts(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.service.GetGroupAccounts(c.Context(), id)
+	res, err := h.service.GetGroupAccounts(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get group accounts"})
 	}
@@ -120,6 +127,7 @@ func (h *AccountHandlers) GetGroupAccounts(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) Deposit(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 
 	var req ports.AccDepositRequest
@@ -135,7 +143,7 @@ func (h *AccountHandlers) Deposit(c *fiber.Ctx) error {
 
 	userID := c.Locals("userid").(string)
 
-	res, err := h.service.DepositAmount(c.Context(), userID, req, id)
+	res, err := h.service.DepositAmount(c.Context(), tenantID, userID, req, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to deposit to account"})
 	}
@@ -143,6 +151,7 @@ func (h *AccountHandlers) Deposit(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) DepositMany(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 
 	var req ports.AccDepositManyRequest
 	if err := c.BodyParser(&req); err != nil {
@@ -157,7 +166,7 @@ func (h *AccountHandlers) DepositMany(c *fiber.Ctx) error {
 
 	userID := c.Locals("userid").(string)
 
-	err := h.service.DepositMany(c.Context(), userID, req)
+	err := h.service.DepositMany(c.Context(), tenantID, userID, req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to deposit to accounts", "details": err.Error()})
 	}
@@ -165,6 +174,7 @@ func (h *AccountHandlers) DepositMany(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) Correct(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 
 	var req ports.AccCorrectionRequest
@@ -173,7 +183,7 @@ func (h *AccountHandlers) Correct(c *fiber.Ctx) error {
 			"error": "Invalid request",
 		})
 	}
-	res, err := h.service.CorrectionAmount(c.Context(), c.Locals("userid").(string), id, req)
+	res, err := h.service.CorrectionAmount(c.Context(), tenantID, c.Locals("userid").(string), id, req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to correct new balance to account"})
 	}
@@ -181,6 +191,7 @@ func (h *AccountHandlers) Correct(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) DepositGroup(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
 	req := ports.AccDepositGroupRequest{}
 	if err := c.BodyParser(&req); err != nil {
@@ -188,7 +199,7 @@ func (h *AccountHandlers) DepositGroup(c *fiber.Ctx) error {
 	}
 
 	userID := c.Locals("userid").(string)
-	res, err := h.service.DepositAmountGroup(c.Context(), userID, id, req)
+	res, err := h.service.DepositAmountGroup(c.Context(), tenantID, userID, id, req)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to deposit to group"})
 	}
@@ -196,16 +207,17 @@ func (h *AccountHandlers) DepositGroup(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) GetHistory(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	var history []*ports.AccountHistoryResponse
 	var err error
 
 	if account := c.Query("account"); account != "" {
-		history, err = h.service.GetAccountHistory(c.Context(), account)
+		history, err = h.service.GetAccountHistory(c.Context(), tenantID, account)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get account history"})
 		}
 	} else if group := c.Query("group"); group != "" {
-		history, err = h.service.GetAccountGroupHistory(c.Context(), group)
+		history, err = h.service.GetAccountGroupHistory(c.Context(), tenantID, group)
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to get group history"})
 		}
@@ -214,8 +226,9 @@ func (h *AccountHandlers) GetHistory(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) DeleteGroup(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.service.DeleteGroup(c.Context(), id)
+	res, err := h.service.DeleteGroup(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to delete group"})
 	}
@@ -223,8 +236,9 @@ func (h *AccountHandlers) DeleteGroup(c *fiber.Ctx) error {
 }
 
 func (h *AccountHandlers) Delete(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	id := c.Params("id")
-	res, err := h.service.Delete(c.Context(), id)
+	res, err := h.service.Delete(c.Context(), tenantID, id)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to delete account"})
 	}

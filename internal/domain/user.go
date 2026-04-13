@@ -6,8 +6,10 @@ import (
 
 type Role struct {
 	Base
-	Name  string
-	Users []User `gorm:"foreignKey:RoleId;constraint:OnDelete:CASCADE;"`
+	TenantID string `gorm:"size:36;index;not null"`
+	Tenant   Tenant `gorm:"foreignKey:TenantID"`
+	Name     string
+	Users    []User `gorm:"foreignKey:RoleId;constraint:OnDelete:CASCADE;"`
 }
 
 func (r Role) String() string {
@@ -16,8 +18,11 @@ func (r Role) String() string {
 
 type User struct {
 	Base
-	Username string `gorm:"uniqueIndex;not null;size:50;" validate:"required,min=3,max=50"`
-	Password string `gorm:"not null;" validate:"required,min=6,max=50"`
+	TenantID string `gorm:"size:36;not null;uniqueIndex:idx_tenant_username"`
+	Tenant   Tenant `gorm:"foreignKey:TenantID"`
+	Username string `gorm:"not null;size:50;uniqueIndex:idx_tenant_username" validate:"required,min=3,max=50"`
+	Password string `gorm:"size:255;" validate:"max=255"`
+	PIN      string `gorm:"size:255;" json:"-"`
 	RoleId   string `gorm:"not null;size:36;"`
 	Role     Role   `gorm:"foreignKey:RoleId"`
 }

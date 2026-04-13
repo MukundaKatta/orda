@@ -20,20 +20,20 @@ type RoleResponse struct {
 
 type IRoleRepository interface {
 	Create(ctx context.Context, role *domain.Role) (*domain.Role, error)
-	Read(ctx context.Context) ([]*domain.Role, error)
-	ReadById(ctx context.Context, id string) (*domain.Role, error)
-	ReadByName(ctx context.Context, name string) (*domain.Role, error)
-	Delete(ctx context.Context, id string) (bool, error)
-	Update(ctx context.Context, id string, role *domain.Role) (*domain.Role, error)
+	Read(ctx context.Context, tenantID string) ([]*domain.Role, error)
+	ReadById(ctx context.Context, tenantID, id string) (*domain.Role, error)
+	ReadByName(ctx context.Context, tenantID, name string) (*domain.Role, error)
+	Delete(ctx context.Context, tenantID, id string) (bool, error)
+	Update(ctx context.Context, tenantID, id string, role *domain.Role) (*domain.Role, error)
 }
 
 type IRoleService interface {
-	Create(ctx context.Context, req RoleRequest) (*RoleResponse, error)
-	GetAll(ctx context.Context) ([]RoleResponse, error)
-	GetById(ctx context.Context, id string) (*RoleResponse, error)
-	GetByName(ctx context.Context, name string) (*RoleResponse, error)
-	Delete(ctx context.Context, id string) (bool, error)
-	Update(ctx context.Context, id string, req RoleRequest) (*RoleResponse, error)
+	Create(ctx context.Context, tenantID string, req RoleRequest) (*RoleResponse, error)
+	GetAll(ctx context.Context, tenantID string) ([]RoleResponse, error)
+	GetById(ctx context.Context, tenantID, id string) (*RoleResponse, error)
+	GetByName(ctx context.Context, tenantID, name string) (*RoleResponse, error)
+	Delete(ctx context.Context, tenantID, id string) (bool, error)
+	Update(ctx context.Context, tenantID, id string, req RoleRequest) (*RoleResponse, error)
 }
 
 type IRoleHandlers interface {

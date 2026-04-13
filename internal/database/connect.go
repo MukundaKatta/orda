@@ -78,6 +78,9 @@ func Connect() {
 	log.Println("Connection Opened to Database")
 
 	if err := DB.AutoMigrate(
+		&domain.Tenant{},
+		&domain.Invitation{},
+
 		&domain.Role{},
 		&domain.User{},
 
@@ -96,24 +99,72 @@ func Connect() {
 		&domain.ViewRole{},
 		&domain.ViewProduct{},
 
+		&domain.TransactionHistory{},
 		&domain.Summary{},
 	); err != nil {
 		log.Fatal("Failed to migrate database. \n", err)
 		return
 	}
 	log.Println("Database Migrated")
+
+	RegisterTenantCallbacks(DB)
+
 	DatabaseInit(DB)
 }
 
+// DefaultTenantID is the ID of the default tenant created on first startup.
+// Used for migration of pre-multi-tenant data.
+var DefaultTenantID string
+
 func DatabaseInit(db *gorm.DB) {
-	defaultAccountGroup := &domain.AccountGroup{
-		Name: "Default",
+	// Ensure default tenant exists
+	defaultTenant := &domain.Tenant{
+		Name:   "Default",
+		Slug:   "default",
+		Email:  "admin@localhost",
+		Active: true,
 	}
-	if db.Where("name = ?", defaultAccountGroup.Name).First(defaultAccountGroup).RowsAffected == 0 {
-		if db.Create(defaultAccountGroup).Error != nil {
-			log.Fatalln("Error creating default account group")
-			panic(1)
+	if db.Where("slug = ?", defaultTenant.Slug).First(defaultTenant).RowsAffected == 0 {
+		// Set a placeholder password (super admin will change it)
+		defaultTenant.Password = "$2a$10$placeholder"
+		if err := db.Create(defaultTenant).Error; err != nil {
+			log.Fatalln("Error creating default tenant:", err)
 		}
-		log.Printf("Account group '%s' created", defaultAccountGroup.Name)
+		log.Printf("Default tenant '%s' created", defaultTenant.Name)
+	}
+	DefaultTenantID = defaultTenant.ID
+
+	// Backfill tenant_id for any existing rows that have empty tenant_id
+	backfillTenantID(db, DefaultTenantID)
+
+	// Ensure default account group exists for the default tenant
+	defaultAccountGroup := &domain.AccountGroup{
+		Name:     "Default",
+		TenantID: DefaultTenantID,
+	}
+	if db.Where("name = ? AND tenant_id = ?", defaultAccountGroup.Name, DefaultTenantID).First(defaultAccountGroup).RowsAffected == 0 {
+		if err := db.Create(defaultAccountGroup).Error; err != nil {
+			log.Fatalln("Error creating default account group:", err)
+		}
+		log.Printf("Account group '%s' created for default tenant", defaultAccountGroup.Name)
+	}
+}
+
+// backfillTenantID assigns the default tenant to any rows with empty tenant_id.
+// This handles migration from the pre-multi-tenant schema.
+func backfillTenantID(db *gorm.DB, tenantID string) {
+	tables := []string{
+		"roles", "users", "accounts", "account_groups",
+		"account_histories", "product_groups", "products",
+		"views", "transactions", "transaction_histories", "summaries",
+	}
+	for _, table := range tables {
+		result := db.Exec(
+			fmt.Sprintf("UPDATE %s SET tenant_id = ? WHERE tenant_id = '' OR tenant_id IS NULL", table),
+			tenantID,
+		)
+		if result.RowsAffected > 0 {
+			log.Printf("Backfilled %d rows in %s with default tenant_id", result.RowsAffected, table)
+		}
 	}
 }

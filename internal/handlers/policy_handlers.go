@@ -17,11 +17,13 @@ func NewPolicyHandler(ps *accesscontrol.PolicySync) *PolicyHandler {
 	return &PolicyHandler{PolicySync: ps}
 }
 
-// HandleGetPolicies retrieves current policies
+// GetPolicies retrieves current policies for a tenant
 func (ph *PolicyHandler) GetPolicies(c *fiber.Ctx) error {
-	// Implement authenticationorization check here
-
-	return c.JSON(ph.PolicySync.GetPolicies())
+	tenantID := c.Locals("tenant_id")
+	if tenantID == nil {
+		return c.JSON(ph.PolicySync.GetPolicies())
+	}
+	return c.JSON(ph.PolicySync.GetTenantPolicies(tenantID.(string)))
 }
 
 func (ph *PolicyHandler) GetSubjects(c *fiber.Ctx) error {
@@ -33,19 +35,20 @@ func (ph *PolicyHandler) GetSubjects(c *fiber.Ctx) error {
 }
 
 func (ph *PolicyHandler) GetRolePolicy(c *fiber.Ctx) error {
+	tenantID := c.Locals("tenant_id").(string)
 	role := c.Params("role")
-	return c.JSON(ph.PolicySync.GetRolePolicy(role))
+	return c.JSON(ph.PolicySync.GetRolePolicyInTenant(role, tenantID))
 }
 
-// HandleUpdatePolicies updates policies
+// UpdatePolicies updates policies for a tenant
 func (ph *PolicyHandler) UpdatePolicies(c *fiber.Ctx) error {
-	// Implement admin-only authentication here
+	tenantID := c.Locals("tenant_id").(string)
 	var newPolicies []accesscontrol.Policy
 	if err := c.BodyParser(&newPolicies); err != nil {
 		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"error": "Invalid policy data"})
 	}
 
-	if err := ph.PolicySync.UpdatePolicies(newPolicies); err != nil {
+	if err := ph.PolicySync.UpdateTenantPolicies(tenantID, newPolicies); err != nil {
 		return c.Status(http.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to update policies"})
 	}
 

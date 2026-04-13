@@ -5,39 +5,49 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/scharph/orda/internal/accesscontrol"
 	"github.com/scharph/orda/internal/ports"
-	"github.com/scharph/orda/internal/util"
 )
 
 type AuthHandlers struct {
 	userService   ports.IUserService
+	tenantService ports.ITenantService
 	sessionStore  session.Store
 	psyncInstance *accesscontrol.PolicySync
 }
 
-func NewAuthHandlers(userService ports.IUserService, sessionStore session.Store, psyncInstance *accesscontrol.PolicySync) *AuthHandlers {
-	return &AuthHandlers{userService, sessionStore, psyncInstance}
+func NewAuthHandlers(
+	userService ports.IUserService,
+	tenantService ports.ITenantService,
+	sessionStore session.Store,
+	psyncInstance *accesscontrol.PolicySync,
+) *AuthHandlers {
+	return &AuthHandlers{
+		userService:   userService,
+		tenantService: tenantService,
+		sessionStore:  sessionStore,
+		psyncInstance: psyncInstance,
+	}
 }
 
 var _ ports.IAuthHandlers = (*AuthHandlers)(nil)
 
-// Login
-func (h *AuthHandlers) Login(c *fiber.Ctx) error {
-	var req ports.LoginRequest
+// TenantLogin authenticates a tenant via email + password
+func (h *AuthHandlers) TenantLogin(c *fiber.Ctx) error {
+	var req ports.TenantLoginRequest
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Invalid request",
 		})
 	}
 
-	user, err := h.userService.GetUserByUsername(c.Context(), req.Username)
-	if err != nil {
+	if req.Email == "" || req.Password == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid credentials",
+			"error": "Email and password are required",
 		})
 	}
 
-	if !util.VerifyPassword(req.Password, user.Password) {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+	tenant, err := h.tenantService.ValidateCredentials(c.Context(), req.Email, req.Password)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Invalid credentials",
 		})
 	}
@@ -49,10 +59,63 @@ func (h *AuthHandlers) Login(c *fiber.Ctx) error {
 		})
 	}
 
-	// Regenerate session ID to prevent session fixation
 	if err := sess.Regenerate(); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to regenerate session",
+		})
+	}
+
+	sess.Set("tenant_id", tenant.ID)
+	sess.Set("tenant_name", tenant.Name)
+	sess.Set("tenant_slug", tenant.Slug)
+
+	if err := sess.Save(); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to save session",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "Tenant logged in successfully",
+		"data":    tenant,
+	})
+}
+
+// UserLogin authenticates an internal user via PIN (requires active tenant session)
+func (h *AuthHandlers) UserLogin(c *fiber.Ctx) error {
+	var req ports.UserLoginRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request",
+		})
+	}
+
+	if req.UserID == "" || req.PIN == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "User ID and PIN are required",
+		})
+	}
+
+	sess, err := h.sessionStore.Get(c)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Session error",
+		})
+	}
+
+	tenantID := sess.Get("tenant_id")
+	if tenantID == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Tenant authentication required",
+		})
+	}
+
+	tenantIDStr := tenantID.(string)
+
+	user, err := h.userService.ValidatePIN(c.Context(), tenantIDStr, req.UserID, req.PIN)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Invalid credentials",
 		})
 	}
 
@@ -61,45 +124,124 @@ func (h *AuthHandlers) Login(c *fiber.Ctx) error {
 	sess.Set("roleid", user.RoleId)
 	sess.Set("role", user.Role)
 
-	sess.Save()
+	if err := sess.Save(); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to save session",
+		})
+	}
 
 	return c.JSON(fiber.Map{
-		"message": "Logged in successfully",
+		"message": "User logged in successfully",
 		"data":    user,
 	})
 }
 
+// UserSwitch switches the active internal user (keeps tenant session)
+func (h *AuthHandlers) UserSwitch(c *fiber.Ctx) error {
+	// Same flow as UserLogin — just swaps user context while keeping tenant context
+	return h.UserLogin(c)
+}
+
+// SystemLogin authenticates a super admin
+func (h *AuthHandlers) SystemLogin(c *fiber.Ctx) error {
+	var req ports.SystemLoginRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request",
+		})
+	}
+
+	if req.Username == "" || req.Password == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Username and password are required",
+		})
+	}
+
+	// System admin uses a special "SYSTEM" tenant context
+	user, err := h.userService.ValidatePassword(c.Context(), "SYSTEM", req.Username, req.Password)
+	if err != nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Invalid credentials",
+		})
+	}
+
+	sess, err := h.sessionStore.Get(c)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Session error",
+		})
+	}
+
+	if err := sess.Regenerate(); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to regenerate session",
+		})
+	}
+
+	sess.Set("tenant_id", "SYSTEM")
+	sess.Set("tenant_name", "System")
+	sess.Set("tenant_slug", "system")
+	sess.Set("userid", user.Id)
+	sess.Set("username", user.Username)
+	sess.Set("roleid", user.RoleId)
+	sess.Set("role", "superadmin")
+
+	if err := sess.Save(); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to save session",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "System admin logged in successfully",
+		"data": fiber.Map{
+			"username": user.Username,
+			"role":     "superadmin",
+		},
+	})
+}
+
+// Session returns current session info
 func (h *AuthHandlers) Session(c *fiber.Ctx) error {
 	sess := c.Locals("session")
 	if sess == nil {
 		return c.SendStatus(fiber.StatusNoContent)
 	}
 
-	// Type assert to session.Session
 	sessObj, ok := sess.(*session.Session)
 	if !ok {
 		return c.SendStatus(fiber.StatusNoContent)
 	}
 
-	userID := sessObj.Get("userid")
-	if userID == nil {
+	tenantID := sessObj.Get("tenant_id")
+	if tenantID == nil {
 		return c.SendStatus(fiber.StatusUnauthorized)
 	}
 
-	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"username": sessObj.Get("username"),
-		"role":     sessObj.Get("role"),
-		"roleid":   sessObj.Get("roleid"),
-	})
+	response := fiber.Map{
+		"tenant_id":   sessObj.Get("tenant_id"),
+		"tenant_name": sessObj.Get("tenant_name"),
+		"tenant_slug": sessObj.Get("tenant_slug"),
+	}
+
+	// Include user info if user is logged in
+	if userID := sessObj.Get("userid"); userID != nil {
+		response["userid"] = userID
+		response["username"] = sessObj.Get("username")
+		response["role"] = sessObj.Get("role")
+		response["roleid"] = sessObj.Get("roleid")
+	}
+
+	return c.Status(fiber.StatusOK).JSON(response)
 }
 
+// Logout destroys the session
 func (h *AuthHandlers) Logout(c *fiber.Ctx) error {
 	sess := c.Locals("session")
 	if sess == nil {
 		return c.SendStatus(fiber.StatusNoContent)
 	}
 
-	// Type assert to session.Session
 	sessObj, ok := sess.(*session.Session)
 	if !ok {
 		return c.SendStatus(fiber.StatusNoContent)
@@ -113,8 +255,8 @@ func (h *AuthHandlers) Logout(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-func (h *AuthHandlers) RequireAuth(c *fiber.Ctx) error {
-	// Use pre-loaded session from middleware instead of reloading from storage
+// RequireTenantAuth middleware validates tenant_id in session
+func (h *AuthHandlers) RequireTenantAuth(c *fiber.Ctx) error {
 	sess := c.Locals("session")
 	if sess == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -122,7 +264,6 @@ func (h *AuthHandlers) RequireAuth(c *fiber.Ctx) error {
 		})
 	}
 
-	// Type assert to session.Session
 	sessObj, ok := sess.(*session.Session)
 	if !ok {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -130,14 +271,52 @@ func (h *AuthHandlers) RequireAuth(c *fiber.Ctx) error {
 		})
 	}
 
-	userID := sessObj.Get("userid")
-	if userID == nil {
+	tenantID := sessObj.Get("tenant_id")
+	if tenantID == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Tenant authentication required",
+		})
+	}
+
+	c.Locals("tenant_id", tenantID)
+	c.Locals("tenant_name", sessObj.Get("tenant_name"))
+	c.Locals("tenant_slug", sessObj.Get("tenant_slug"))
+	return c.Next()
+}
+
+// RequireUserAuth middleware validates both tenant and user in session
+func (h *AuthHandlers) RequireUserAuth(c *fiber.Ctx) error {
+	sess := c.Locals("session")
+	if sess == nil {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 			"error": "Unauthorized",
 		})
 	}
 
-	// Cache auth data in locals for use in middleware chain
+	sessObj, ok := sess.(*session.Session)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	tenantID := sessObj.Get("tenant_id")
+	if tenantID == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Tenant authentication required",
+		})
+	}
+
+	userID := sessObj.Get("userid")
+	if userID == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "User authentication required",
+		})
+	}
+
+	c.Locals("tenant_id", tenantID)
+	c.Locals("tenant_name", sessObj.Get("tenant_name"))
+	c.Locals("tenant_slug", sessObj.Get("tenant_slug"))
 	c.Locals("userid", userID)
 	c.Locals("username", sessObj.Get("username"))
 	c.Locals("role", sessObj.Get("role"))
@@ -145,25 +324,69 @@ func (h *AuthHandlers) RequireAuth(c *fiber.Ctx) error {
 	return c.Next()
 }
 
-func (h *AuthHandlers) RequireRole(role string) fiber.Handler {
+// RequireSystemAuth middleware checks for superadmin role
+func (h *AuthHandlers) RequireSystemAuth(c *fiber.Ctx) error {
+	sess := c.Locals("session")
+	if sess == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	sessObj, ok := sess.(*session.Session)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	role := sessObj.Get("role")
+	if role == nil || role.(string) != "superadmin" {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error": "System admin access required",
+		})
+	}
+
+	c.Locals("tenant_id", "SYSTEM")
+	c.Locals("userid", sessObj.Get("userid"))
+	c.Locals("username", sessObj.Get("username"))
+	c.Locals("role", "superadmin")
+	return c.Next()
+}
+
+// RequirePermission returns middleware that enforces Casbin permissions
+func (h *AuthHandlers) RequirePermission(resource, action string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		// Get user role from session (cached from RequireAuth)
-		userRole := c.Locals("role")
-		if userRole == nil {
+		role := c.Locals("role")
+		if role == nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "Unauthorized",
 			})
 		}
 
-		userRoleStr, ok := userRole.(string)
-		if !ok {
+		tenantID := c.Locals("tenant_id")
+		if tenantID == nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "Unauthorized",
 			})
 		}
 
-		// Check if user has required role (no database query needed)
-		if userRoleStr != role {
+		roleStr := role.(string)
+		tenantIDStr := tenantID.(string)
+
+		// Superadmin bypasses tenant-level Casbin
+		if roleStr == "superadmin" {
+			return c.Next()
+		}
+
+		allowed, err := h.psyncInstance.Enforce(roleStr, tenantIDStr, resource, action)
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "Authorization error",
+			})
+		}
+
+		if !allowed {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Insufficient permissions",
 			})
@@ -173,6 +396,13 @@ func (h *AuthHandlers) RequireRole(role string) fiber.Handler {
 	}
 }
 
+// Policy returns Casbin policies for the current tenant
 func (h *AuthHandlers) Policy(c *fiber.Ctx) error {
-	return c.JSON(h.psyncInstance.GetPolicies())
+	tenantID := c.Locals("tenant_id")
+	if tenantID == nil {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+	return c.JSON(h.psyncInstance.GetTenantPolicies(tenantID.(string)))
 }

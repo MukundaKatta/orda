@@ -37,12 +37,12 @@ type LogRequest struct {
 
 type IAccountHistoryRepository interface {
 	Create(ctx context.Context, logs ...domain.AccountHistory) ([]domain.AccountHistory, error)
-	ReadByAccountId(ctx context.Context, saccount_id string) ([]*domain.AccountHistory, error)
-	ReadByAccountGroupId(ctx context.Context, account_group_id string) ([]*domain.AccountHistory, error)
+	ReadByAccountId(ctx context.Context, tenantID, accountID string) ([]*domain.AccountHistory, error)
+	ReadByAccountGroupId(ctx context.Context, tenantID, accountGroupID string) ([]*domain.AccountHistory, error)
 }
 
 type IAccountHistoryService interface {
-	Log(ctx context.Context, user_id string, depositReq ...LogRequest) error
-	GetByAccountId(ctx context.Context, t HistoryType, id string) ([]*AccountHistoryResponse, error)
-	GetByAccountGroupId(ctx context.Context, t HistoryType, id string) ([]*AccountHistoryResponse, error)
+	Log(ctx context.Context, tenantID, userID string, depositReq ...LogRequest) error
+	GetByAccountId(ctx context.Context, tenantID string, t HistoryType, id string) ([]*AccountHistoryResponse, error)
+	GetByAccountGroupId(ctx context.Context, tenantID string, t HistoryType, id string) ([]*AccountHistoryResponse, error)
 }

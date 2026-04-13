@@ -166,26 +166,26 @@ func TestRoleRepo_Create(t *testing.T) {
 		testRole := createTestRoleForTest(t, db, "original")
 
 		// Test empty ID
-		_, err := repo.Update(ctx, "", &domain.Role{Name: "updated"})
+		_, err := repo.Update(ctx, "","", &domain.Role{Name: "updated"})
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
 
 		// Test nil role
-		_, err = repo.Update(ctx, testRole.ID, nil)
+		_, err = repo.Update(ctx, "",testRole.ID, nil)
 		if err == nil {
 			t.Error("Expected error for nil role, got nil")
 		}
 
 		// Test invalid name length
-		_, err = repo.Update(ctx, testRole.ID, &domain.Role{Name: "a"})
+		_, err = repo.Update(ctx, "",testRole.ID, &domain.Role{Name: "a"})
 		if err == nil {
 			t.Error("Expected error for short role name, got nil")
 		}
 
 		// Test name conflict
 		_ = createTestRoleForTest(t, db, "conflict")
-		_, err = repo.Update(ctx, testRole.ID, &domain.Role{Name: "conflict"})
+		_, err = repo.Update(ctx, "",testRole.ID, &domain.Role{Name: "conflict"})
 		if err == nil {
 			t.Error("Expected error for name conflict, got nil")
 		}
@@ -205,7 +205,7 @@ func TestRoleRepo_Update(t *testing.T) {
 			Name: "updated",
 		}
 
-		updatedRole, err := repo.Update(ctx, originalRole.ID, updateRole)
+		updatedRole, err := repo.Update(ctx, "",originalRole.ID, updateRole)
 		if err != nil {
 			t.Fatalf("Update failed: %v", err)
 		}
@@ -224,7 +224,7 @@ func TestRoleRepo_Update(t *testing.T) {
 			Name: "nonexistent",
 		}
 
-		_, err := repo.Update(ctx, "nonexistent-id", updateRole)
+		_, err := repo.Update(ctx, "","nonexistent-id", updateRole)
 		// Improved implementation validates existence
 		if err == nil {
 			t.Error("Expected error for non-existent role, got nil")
@@ -233,7 +233,7 @@ func TestRoleRepo_Update(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty ID
-		_, err := repo.Delete(ctx, "")
+		_, err := repo.Delete(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
@@ -284,7 +284,7 @@ func TestRoleRepo_Update(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty ID
-		_, err := repo.ReadById(ctx, "")
+		_, err := repo.ReadById(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty ID, got nil")
 		}
@@ -292,7 +292,7 @@ func TestRoleRepo_Update(t *testing.T) {
 
 	t.Run("validation failures", func(t *testing.T) {
 		// Test empty name
-		_, err := repo.ReadByName(ctx, "")
+		_, err := repo.ReadByName(ctx, "","")
 		if err == nil {
 			t.Error("Expected error for empty name, got nil")
 		}
@@ -308,7 +308,7 @@ func TestRoleRepo_Delete(t *testing.T) {
 		// Create a test role
 		testRole := createTestRoleForTest(t, db, "deleteme")
 
-		deleted, err := repo.Delete(ctx, testRole.ID)
+		deleted, err := repo.Delete(ctx, "",testRole.ID)
 		if err != nil {
 			t.Fatalf("Delete failed: %v", err)
 		}
@@ -338,7 +338,7 @@ func TestRoleRepo_Delete(t *testing.T) {
 		}
 
 		// Improved implementation prevents deletion of roles with users
-		deleted, err := repo.Delete(ctx, testRole.ID)
+		deleted, err := repo.Delete(ctx, "",testRole.ID)
 		if err == nil {
 			t.Error("Expected error when deleting role with users, got nil")
 		}
@@ -349,7 +349,7 @@ func TestRoleRepo_Delete(t *testing.T) {
 	})
 
 	t.Run("role not found", func(t *testing.T) {
-		_, err := repo.Delete(ctx, "nonexistent")
+		_, err := repo.Delete(ctx, "","nonexistent")
 		// Improved implementation returns error for non-existent role
 		if err == nil {
 			t.Error("Expected error for non-existent role, got nil")
@@ -363,7 +363,7 @@ func TestRoleRepo_ReadById(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("role not found", func(t *testing.T) {
-		_, err := repo.ReadById(ctx, "nonexistent")
+		_, err := repo.ReadById(ctx, "","nonexistent")
 		if err == nil {
 			t.Error("Expected error for non-existent role, got nil")
 		}
@@ -372,7 +372,7 @@ func TestRoleRepo_ReadById(t *testing.T) {
 	t.Run("role found", func(t *testing.T) {
 		testRole := createTestRoleForTest(t, db, "findme")
 
-		role, err := repo.ReadById(ctx, testRole.ID)
+		role, err := repo.ReadById(ctx, "",testRole.ID)
 		if err != nil {
 			t.Fatalf("ReadById failed: %v", err)
 		}
@@ -403,7 +403,7 @@ func TestRoleRepo_ReadById(t *testing.T) {
 			t.Fatalf("Failed to create test user: %v", err)
 		}
 
-		role, err := repo.ReadById(ctx, testRole.ID)
+		role, err := repo.ReadById(ctx, "",testRole.ID)
 		if err != nil {
 			t.Fatalf("ReadById failed: %v", err)
 		}
@@ -425,7 +425,7 @@ func TestRoleRepo_ReadByName(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("role not found", func(t *testing.T) {
-		_, err := repo.ReadByName(ctx, "nonexistent")
+		_, err := repo.ReadByName(ctx, "","nonexistent")
 		if err == nil {
 			t.Error("Expected error for non-existent role, got nil")
 		}
@@ -434,7 +434,7 @@ func TestRoleRepo_ReadByName(t *testing.T) {
 	t.Run("role found", func(t *testing.T) {
 		testRole := createTestRoleForTest(t, db, "searchme")
 
-		role, err := repo.ReadByName(ctx, "searchme")
+		role, err := repo.ReadByName(ctx, "","searchme")
 		if err != nil {
 			t.Fatalf("ReadByName failed: %v", err)
 		}
@@ -459,7 +459,7 @@ func TestRoleRepo_Read(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("empty database", func(t *testing.T) {
-		roles, err := repo.Read(ctx)
+		roles, err := repo.Read(ctx, "")
 		if err != nil {
 			t.Fatalf("Read failed: %v", err)
 		}
@@ -474,7 +474,7 @@ func TestRoleRepo_Read(t *testing.T) {
 		role1 := createTestRoleForTest(t, db, "role1")
 		role2 := createTestRoleForTest(t, db, "role2")
 
-		roles, err := repo.Read(ctx)
+		roles, err := repo.Read(ctx, "")
 		if err != nil {
 			t.Fatalf("Read failed: %v", err)
 		}
@@ -519,7 +519,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read role by ID
-	foundRole, err := repo.ReadById(ctx, createdRole.ID)
+	foundRole, err := repo.ReadById(ctx, "",createdRole.ID)
 	if err != nil {
 		t.Fatalf("Integration test - ReadById failed: %v", err)
 	}
@@ -529,7 +529,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read role by name
-	foundRole2, err := repo.ReadByName(ctx, "integration-role")
+	foundRole2, err := repo.ReadByName(ctx, "","integration-role")
 	if err != nil {
 		t.Fatalf("Integration test - ReadByName failed: %v", err)
 	}
@@ -543,7 +543,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 		Name: "integration-role-updated",
 	}
 
-	updatedRole, err := repo.Update(ctx, createdRole.ID, updateData)
+	updatedRole, err := repo.Update(ctx, "",createdRole.ID, updateData)
 	if err != nil {
 		t.Fatalf("Integration test - Update failed: %v", err)
 	}
@@ -553,7 +553,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Read all roles
-	allRoles, err := repo.Read(ctx)
+	allRoles, err := repo.Read(ctx, "")
 	if err != nil {
 		t.Fatalf("Integration test - Read failed: %v", err)
 	}
@@ -563,7 +563,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Delete role
-	deleted, err := repo.Delete(ctx, createdRole.ID)
+	deleted, err := repo.Delete(ctx, "",createdRole.ID)
 	if err != nil {
 		t.Fatalf("Integration test - Delete failed: %v", err)
 	}
@@ -573,7 +573,7 @@ func TestRoleRepo_IntegrationScenario(t *testing.T) {
 	}
 
 	// Verify role is deleted
-	allRoles, err = repo.Read(ctx)
+	allRoles, err = repo.Read(ctx, "")
 	if err != nil {
 		t.Fatalf("Integration test - Final Read failed: %v", err)
 	}
@@ -594,17 +594,17 @@ func TestRoleRepo_DatabaseError_Scenarios(t *testing.T) {
 		ctx := context.Background()
 
 		// All operations should fail with database connection errors
-		_, err := repo.Read(ctx)
+		_, err := repo.Read(ctx, "")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
 
-		_, err = repo.ReadById(ctx, "test")
+		_, err = repo.ReadById(ctx, "","test")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
 
-		_, err = repo.ReadByName(ctx, "test")
+		_, err = repo.ReadByName(ctx, "","test")
 		if err == nil {
 			t.Error("Expected database error, got nil")
 		}
@@ -657,7 +657,7 @@ func BenchmarkRoleRepo_ReadById(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, err := repo.ReadById(ctx, role.ID)
+		_, err := repo.ReadById(ctx, "",role.ID)
 		if err != nil {
 			b.Fatalf("ReadById failed: %v", err)
 		}
@@ -672,7 +672,7 @@ func BenchmarkRoleRepo_ReadByName(b *testing.B) {
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		_, err := repo.ReadByName(ctx, role.Name)
+		_, err := repo.ReadByName(ctx, "",role.Name)
 		if err != nil {
 			b.Fatalf("ReadByName failed: %v", err)
 		}

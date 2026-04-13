@@ -8,7 +8,9 @@ import (
 	"github.com/scharph/orda/internal/ports"
 	"github.com/scharph/orda/internal/repository/account"
 	"github.com/scharph/orda/internal/repository/assortment"
+	"github.com/scharph/orda/internal/repository/invitation"
 	"github.com/scharph/orda/internal/repository/statistics"
+	"github.com/scharph/orda/internal/repository/tenant"
 	"github.com/scharph/orda/internal/repository/transaction"
 	"github.com/scharph/orda/internal/repository/user"
 	"github.com/scharph/orda/internal/repository/view"
@@ -25,6 +27,8 @@ type Server struct {
 	transactionHandlers ports.ITransactionHandlers
 	orderHandlers       ports.IOrderHandlers
 	statisticsHandlers  ports.IStatisticsHandlers
+	tenantHandlers      ports.ITenantHandlers
+	invitationHandlers  ports.IInvitationHandlers
 }
 
 func NewServer() *Server {
@@ -43,6 +47,8 @@ func NewServer() *Server {
 	viewProductRepo := view.NewViewProductRepo(db)
 	transactionRepo := transaction.NewTransactionRepository(db)
 	transactionItemRepo := transaction.NewTransactionItemRepository(db)
+	tenantRepo := tenant.NewTenantRepo(db)
+	invitationRepo := invitation.NewInvitationRepo(db)
 
 	rawDB, _ := db.DB()
 	statisticsRepo, err := statistics.NewStatisticsRepo(rawDB)
@@ -59,27 +65,33 @@ func NewServer() *Server {
 	transactionService := service.NewTransactionService(transactionRepo, transactionItemRepo, productRepo, accountService)
 	orderService := service.NewOrderService(viewRepo, viewProductRepo, transactionRepo, accountRepo, productRepo)
 	statisticsService := service.NewStatisticsService(statisticsRepo)
+	tenantService := service.NewTenantService(tenantRepo)
+	invitationService := service.NewInvitationService(invitationRepo, roleRepo, userRepo)
 
 	// handlers
 	userHandlers := handlers.NewUserHandlers(userService)
 	roleHandlers := handlers.NewRoleHandlers(roleService)
-	authHandlers := handlers.NewAuthHandlers(userService, *middleware.Store, accesscontrol.PolicySyncInstance)
+	authHandlers := handlers.NewAuthHandlers(userService, tenantService, *middleware.Store, accesscontrol.PolicySyncInstance)
 	accountHandlers := handlers.NewAccountHandlers(accountService)
 	assortmentHandlers := handlers.NewAssortmentHandler(assortmentService)
 	viewHandlers := handlers.NewViewHandlers(viewService)
 	transactionHandlers := handlers.NewTransactionHandler(transactionService)
-	orderHandlers := handlers.NewOrderHandlers(orderService, *middleware.Store)
+	orderHandlers := handlers.NewOrderHandlers(orderService)
 	statisticsHandlers := handlers.NewStatisticsHandler(statisticsService)
+	tenantHandlers := handlers.NewTenantHandlers(tenantService)
+	invitationHandlers := handlers.NewInvitationHandlers(invitationService)
 
 	return &Server{
-		userHandlers,
-		authHandlers,
-		roleHandlers,
-		accountHandlers,
-		assortmentHandlers,
-		viewHandlers,
-		transactionHandlers,
-		orderHandlers,
-		statisticsHandlers,
+		userHandlers:        userHandlers,
+		authHandlers:        authHandlers,
+		roleHandlers:        roleHandlers,
+		accountHandlers:     accountHandlers,
+		assortmentHandlers:  assortmentHandlers,
+		viewHandlers:        viewHandlers,
+		transactionHandlers: transactionHandlers,
+		orderHandlers:       orderHandlers,
+		statisticsHandlers:  statisticsHandlers,
+		tenantHandlers:      tenantHandlers,
+		invitationHandlers:  invitationHandlers,
 	}
 }

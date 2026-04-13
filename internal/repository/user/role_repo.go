@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"github.com/scharph/orda/internal/repository"
@@ -62,7 +63,7 @@ func (r *RoleRepo) Create(ctx context.Context, role *domain.Role) (*domain.Role,
 	return createdRole, nil
 }
 
-func (r *RoleRepo) Update(ctx context.Context, id string, role *domain.Role) (*domain.Role, error) {
+func (r *RoleRepo) Update(ctx context.Context, tenantID, id string, role *domain.Role) (*domain.Role, error) {
 	if id == "" {
 		return nil, errors.New("id cannot be empty")
 	}
@@ -80,7 +81,7 @@ func (r *RoleRepo) Update(ctx context.Context, id string, role *domain.Role) (*d
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Check if role exists
 		var existingRole domain.Role
-		if err := tx.First(&existingRole, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).First(&existingRole, "id = ?", id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return fmt.Errorf("role with id '%s' not found", id)
 			}
@@ -90,7 +91,7 @@ func (r *RoleRepo) Update(ctx context.Context, id string, role *domain.Role) (*d
 		// Check for name conflicts (if name is being changed)
 		if role.Name != "" && role.Name != existingRole.Name {
 			var conflictRole domain.Role
-			result := tx.Where("name = ? AND id != ?", role.Name, id).First(&conflictRole)
+			result := tx.Scopes(database.TenantScope(tenantID)).Where("name = ? AND id != ?", role.Name, id).First(&conflictRole)
 			if result.Error == nil {
 				return repository.ErrResourceAlreadyExists
 			}
@@ -113,7 +114,7 @@ func (r *RoleRepo) Update(ctx context.Context, id string, role *domain.Role) (*d
 		}
 
 		// Reload the updated role with users
-		if err := tx.Preload("Users").First(&existingRole, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).Preload("Users").First(&existingRole, "id = ?", id).Error; err != nil {
 			return fmt.Errorf("failed to reload updated role: %w", err)
 		}
 
@@ -128,7 +129,7 @@ func (r *RoleRepo) Update(ctx context.Context, id string, role *domain.Role) (*d
 	return updatedRole, nil
 }
 
-func (r *RoleRepo) Delete(ctx context.Context, id string) (bool, error) {
+func (r *RoleRepo) Delete(ctx context.Context, tenantID, id string) (bool, error) {
 	if id == "" {
 		return false, errors.New("id cannot be empty")
 	}
@@ -137,7 +138,7 @@ func (r *RoleRepo) Delete(ctx context.Context, id string) (bool, error) {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Check if role exists
 		var role domain.Role
-		if err := tx.Preload("Users").First(&role, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).Preload("Users").First(&role, "id = ?", id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return fmt.Errorf("role with id '%s' not found", id)
 			}
@@ -171,13 +172,13 @@ func (r *RoleRepo) Delete(ctx context.Context, id string) (bool, error) {
 	return deleted, nil
 }
 
-func (r *RoleRepo) ReadById(ctx context.Context, id string) (*domain.Role, error) {
+func (r *RoleRepo) ReadById(ctx context.Context, tenantID, id string) (*domain.Role, error) {
 	if id == "" {
 		return nil, errors.New("id cannot be empty")
 	}
 
 	var role domain.Role
-	result := r.db.WithContext(ctx).Preload("Users").Where("id = ?", id).First(&role)
+	result := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Preload("Users").Where("id = ?", id).First(&role)
 
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return nil, fmt.Errorf("role with id '%s' not found", id)
@@ -190,13 +191,13 @@ func (r *RoleRepo) ReadById(ctx context.Context, id string) (*domain.Role, error
 	return &role, nil
 }
 
-func (r *RoleRepo) ReadByName(ctx context.Context, name string) (*domain.Role, error) {
+func (r *RoleRepo) ReadByName(ctx context.Context, tenantID, name string) (*domain.Role, error) {
 	if name == "" {
 		return nil, errors.New("name cannot be empty")
 	}
 
 	var role domain.Role
-	result := r.db.WithContext(ctx).Preload("Users").Where("name = ?", name).First(&role)
+	result := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Preload("Users").Where("name = ?", name).First(&role)
 
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 		return nil, fmt.Errorf("role with name '%s' not found", name)
@@ -209,9 +210,9 @@ func (r *RoleRepo) ReadByName(ctx context.Context, name string) (*domain.Role, e
 	return &role, nil
 }
 
-func (r *RoleRepo) Read(ctx context.Context) ([]*domain.Role, error) {
+func (r *RoleRepo) Read(ctx context.Context, tenantID string) ([]*domain.Role, error) {
 	var roles []*domain.Role
-	result := r.db.WithContext(ctx).Preload("Users").Find(&roles)
+	result := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Preload("Users").Find(&roles)
 
 	if result.Error != nil {
 		return nil, fmt.Errorf("failed to retrieve roles: %w", result.Error)

@@ -2,36 +2,29 @@ package handlers
 
 import (
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/scharph/orda/internal/ports"
 )
 
 type OrdaHandlers struct {
-	ordaService  ports.IOrderService
-	sessionStore session.Store
+	ordaService ports.IOrderService
 }
 
-func NewOrderHandlers(ordaService ports.IOrderService, sessionStore session.Store) *OrdaHandlers {
+func NewOrderHandlers(ordaService ports.IOrderService) *OrdaHandlers {
 	return &OrdaHandlers{
-		ordaService:  ordaService,
-		sessionStore: sessionStore,
+		ordaService: ordaService,
 	}
 }
 
 var _ ports.IOrderHandlers = (*OrdaHandlers)(nil)
 
 func (h *OrdaHandlers) GetOrderViews(c *fiber.Ctx) error {
-	sess, err := h.sessionStore.Get(c)
-	if err != nil {
-		return c.SendStatus(fiber.StatusNoContent)
-	}
-
-	role := sess.Get("roleid")
-	if role == nil {
+	tenantID := c.Locals("tenant_id").(string)
+	roleid := c.Locals("roleid")
+	if roleid == nil {
 		return c.SendStatus(fiber.StatusUnauthorized)
 	}
 
-	views, err := h.ordaService.GetOrderViewsForRole(c.Context(), role.(string))
+	views, err := h.ordaService.GetOrderViewsForRole(c.Context(), tenantID, roleid.(string))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -40,7 +33,8 @@ func (h *OrdaHandlers) GetOrderViews(c *fiber.Ctx) error {
 }
 
 func (h *OrdaHandlers) GetOrderProducts(c *fiber.Ctx) error {
-	products, err := h.ordaService.GetOrderProducts(c.Context(), c.Params("id"))
+	tenantID := c.Locals("tenant_id").(string)
+	products, err := h.ordaService.GetOrderProducts(c.Context(), tenantID, c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -49,7 +43,8 @@ func (h *OrdaHandlers) GetOrderProducts(c *fiber.Ctx) error {
 }
 
 func (h *OrdaHandlers) GetOrderViewProducts(c *fiber.Ctx) error {
-	products, err := h.ordaService.GetOrderViewProducts(c.Context(), c.Params("id"))
+	tenantID := c.Locals("tenant_id").(string)
+	products, err := h.ordaService.GetOrderViewProducts(c.Context(), tenantID, c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}

@@ -3,6 +3,7 @@ package assortment
 import (
 	"context"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"gorm.io/gorm"
@@ -25,31 +26,31 @@ func (r *ProductGroupRepo) Create(ctx context.Context, productGroup domain.Produ
 	return &productGroup, nil
 }
 
-func (r *ProductGroupRepo) Read(ctx context.Context) ([]*domain.ProductGroup, error) {
+func (r *ProductGroupRepo) Read(ctx context.Context, tenantID string) ([]*domain.ProductGroup, error) {
 	var productGroups []*domain.ProductGroup
-	if err := r.db.WithContext(ctx).Find(&productGroups).Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Find(&productGroups).Error; err != nil {
 		return nil, err
 	}
 	return productGroups, nil
 }
 
-func (r *ProductGroupRepo) ReadByID(ctx context.Context, id string) (*domain.ProductGroup, error) {
+func (r *ProductGroupRepo) ReadByID(ctx context.Context, tenantID, id string) (*domain.ProductGroup, error) {
 	var productGroup domain.ProductGroup
-	if err := r.db.WithContext(ctx).Model(&domain.ProductGroup{}).Where("id = ?", id).Find(&productGroup).Error; err != nil {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Model(&domain.ProductGroup{}).Where("id = ?", id).Find(&productGroup).Error; err != nil {
 		return nil, err
 	}
 	return &productGroup, nil
 }
 
-func (r *ProductGroupRepo) Update(ctx context.Context, productGroup domain.ProductGroup) (*domain.ProductGroup, error) {
-	if err := r.db.WithContext(ctx).Model(&productGroup).Updates(productGroup).Error; err != nil {
+func (r *ProductGroupRepo) Update(ctx context.Context, tenantID string, productGroup domain.ProductGroup) (*domain.ProductGroup, error) {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Model(&productGroup).Updates(productGroup).Error; err != nil {
 		return nil, err
 	}
 	return &productGroup, nil
 }
 
-func (r *ProductGroupRepo) Delete(ctx context.Context, productGroup domain.ProductGroup) error {
-	if err := r.db.WithContext(ctx).Delete(&productGroup).Error; err != nil {
+func (r *ProductGroupRepo) Delete(ctx context.Context, tenantID string, productGroup domain.ProductGroup) error {
+	if err := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Delete(&productGroup).Error; err != nil {
 		return err
 	}
 	return nil

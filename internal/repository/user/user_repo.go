@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/scharph/orda/internal/database"
 	"github.com/scharph/orda/internal/domain"
 	"github.com/scharph/orda/internal/ports"
 	"github.com/scharph/orda/internal/repository"
@@ -71,20 +72,20 @@ func (r *UserRepo) Create(ctx context.Context, user *domain.User) (*domain.User,
 	return createdUser, nil
 }
 
-func (r *UserRepo) Read(ctx context.Context) (users []domain.User, err error) {
-	res := r.db.WithContext(ctx).Preload("Role").Find(&users)
+func (r *UserRepo) Read(ctx context.Context, tenantID string) (users []domain.User, err error) {
+	res := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Preload("Role").Find(&users)
 	if res.Error != nil {
 		return nil, fmt.Errorf("failed to retrieve users: %w", res.Error)
 	}
 	return users, nil
 }
 
-func (r *UserRepo) ReadByUsername(ctx context.Context, username string) (user domain.User, err error) {
+func (r *UserRepo) ReadByUsername(ctx context.Context, tenantID, username string) (user domain.User, err error) {
 	if username == "" {
 		return domain.User{}, errors.New("username cannot be empty")
 	}
 
-	res := r.db.WithContext(ctx).Where("username = ?", username).Preload("Role").First(&user)
+	res := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Where("username = ?", username).Preload("Role").First(&user)
 	if errors.Is(res.Error, gorm.ErrRecordNotFound) {
 		return domain.User{}, fmt.Errorf("user with username '%s' not found", username)
 	}
@@ -94,12 +95,12 @@ func (r *UserRepo) ReadByUsername(ctx context.Context, username string) (user do
 	return user, nil
 }
 
-func (r *UserRepo) ReadById(ctx context.Context, id string) (user domain.User, err error) {
+func (r *UserRepo) ReadById(ctx context.Context, tenantID, id string) (user domain.User, err error) {
 	if id == "" {
 		return domain.User{}, errors.New("id cannot be empty")
 	}
 
-	res := r.db.WithContext(ctx).Where("id = ?", id).Preload("Role").First(&user)
+	res := r.db.WithContext(ctx).Scopes(database.TenantScope(tenantID)).Where("id = ?", id).Preload("Role").First(&user)
 	if errors.Is(res.Error, gorm.ErrRecordNotFound) {
 		return domain.User{}, fmt.Errorf("user with id '%s' not found", id)
 	}
@@ -109,7 +110,7 @@ func (r *UserRepo) ReadById(ctx context.Context, id string) (user domain.User, e
 	return user, nil
 }
 
-func (r *UserRepo) Update(ctx context.Context, id string, user *domain.User) (*domain.User, error) {
+func (r *UserRepo) Update(ctx context.Context, tenantID, id string, user *domain.User) (*domain.User, error) {
 	if id == "" {
 		return nil, errors.New("id cannot be empty")
 	}
@@ -127,7 +128,7 @@ func (r *UserRepo) Update(ctx context.Context, id string, user *domain.User) (*d
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Check if user exists
 		var existingUser domain.User
-		if err := tx.First(&existingUser, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).First(&existingUser, "id = ?", id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return fmt.Errorf("user with id '%s' not found", id)
 			}
@@ -137,7 +138,7 @@ func (r *UserRepo) Update(ctx context.Context, id string, user *domain.User) (*d
 		// Check for username conflicts (if username is being changed)
 		if user.Username != "" && user.Username != existingUser.Username {
 			var conflictUser domain.User
-			result := tx.Where("username = ? AND id != ?", user.Username, id).First(&conflictUser)
+			result := tx.Scopes(database.TenantScope(tenantID)).Where("username = ? AND id != ?", user.Username, id).First(&conflictUser)
 			if result.Error == nil {
 				return repository.ErrResourceAlreadyExists
 			}
@@ -171,7 +172,7 @@ func (r *UserRepo) Update(ctx context.Context, id string, user *domain.User) (*d
 		}
 
 		// Reload the updated user with role
-		if err := tx.Preload("Role").First(&existingUser, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).Preload("Role").First(&existingUser, "id = ?", id).Error; err != nil {
 			return fmt.Errorf("failed to reload updated user: %w", err)
 		}
 
@@ -186,7 +187,7 @@ func (r *UserRepo) Update(ctx context.Context, id string, user *domain.User) (*d
 	return updatedUser, nil
 }
 
-func (r *UserRepo) Delete(ctx context.Context, id string) (bool, error) {
+func (r *UserRepo) Delete(ctx context.Context, tenantID, id string) (bool, error) {
 	if id == "" {
 		return false, errors.New("id cannot be empty")
 	}
@@ -195,7 +196,7 @@ func (r *UserRepo) Delete(ctx context.Context, id string) (bool, error) {
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Check if user exists
 		var user domain.User
-		if err := tx.First(&user, "id = ?", id).Error; err != nil {
+		if err := tx.Scopes(database.TenantScope(tenantID)).First(&user, "id = ?", id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return fmt.Errorf("user with id '%s' not found", id)
 			}

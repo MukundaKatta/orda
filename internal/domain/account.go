@@ -7,7 +7,9 @@ import (
 
 type AccountGroup struct {
 	Base
-	Name     string
+	TenantID string `gorm:"size:36;not null;uniqueIndex:idx_tenant_accgroup_name"`
+	Tenant   Tenant `gorm:"foreignKey:TenantID"`
+	Name     string `gorm:"uniqueIndex:idx_tenant_accgroup_name"`
 	Accounts Accounts
 }
 
@@ -25,6 +27,8 @@ func (a *Accounts) Print() {
 
 type Account struct {
 	Base
+	TenantID        string `gorm:"size:36;index;not null"`
+	Tenant          Tenant `gorm:"foreignKey:TenantID"`
 	Firstname       string
 	Lastname        string
 	MainBalance     int32

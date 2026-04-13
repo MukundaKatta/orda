@@ -48,22 +48,22 @@ type PaymentOptionForDateRange struct {
 type PaymentOptionsForDateRange []*PaymentOptionForDateRange
 
 type IStatisticsRepository interface {
-	GetTransactionCntDates(ctx context.Context, year int) (TransactionCntDates, error)
-	GetTransactionDates(ctx context.Context, startDate, endDate *time.Time) ([]*time.Time, error)
+	GetTransactionCntDates(ctx context.Context, tenantID string, year int) (TransactionCntDates, error)
+	GetTransactionDates(ctx context.Context, tenantID string, startDate, endDate *time.Time) ([]*time.Time, error)
 
-	GetProductsForDateRange(ctx context.Context, startDate, endDate time.Time) (ProductsForDateRange, error)
-	GetProductQtyForDateRange(ctx context.Context, startDate, endDate time.Time, productId string) ([]*int32, error)
-	ProductsExists(ctx context.Context, productIds []string) (bool, error)
-	GetPaymentOptionsForDateRange(ctx context.Context, startDate, endDate time.Time) (PaymentOptionsForDateRange, error)
+	GetProductsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (ProductsForDateRange, error)
+	GetProductQtyForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time, productId string) ([]*int32, error)
+	ProductsExists(ctx context.Context, tenantID string, productIds []string) (bool, error)
+	GetPaymentOptionsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (PaymentOptionsForDateRange, error)
 }
 
 type IStatisticsService interface {
-	GetTransactionCntDates(ctx context.Context, year int) (TransactionCntDates, error)
-	GetTransactionDates(ctx context.Context, startDate, endDate *time.Time) ([]*time.Time, error)
+	GetTransactionCntDates(ctx context.Context, tenantID string, year int) (TransactionCntDates, error)
+	GetTransactionDates(ctx context.Context, tenantID string, startDate, endDate *time.Time) ([]*time.Time, error)
 
-	GetProductsForDateRange(ctx context.Context, startDate, endDate time.Time) (ProductsForDateRange, error)
-	GetProductsQtyDatasets(ctx context.Context, startDate, endDate time.Time, productIds ...string) (*ProductQuantitiesDatasets, error)
-	GetPaymentOptionsForDateRange(ctx context.Context, startDate, endDate time.Time) (map[int]*PaymentOptionForDateRange, error)
+	GetProductsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (ProductsForDateRange, error)
+	GetProductsQtyDatasets(ctx context.Context, tenantID string, startDate, endDate time.Time, productIds ...string) (*ProductQuantitiesDatasets, error)
+	GetPaymentOptionsForDateRange(ctx context.Context, tenantID string, startDate, endDate time.Time) (map[int]*PaymentOptionForDateRange, error)
 }
 
 type IStatisticsHandlers interface {

@@ -14,8 +14,10 @@ func AuthInit() {
 	initSessionConfig()
 
 	db := database.DB
+
+	// Create system admin user (tenant_id = "SYSTEM") for super admin access
 	var adminUser domain.User
-	if db.Where("username = ?", "admin").First(&adminUser).RowsAffected == 0 {
+	if db.Where("tenant_id = ? AND username = ?", "SYSTEM", "admin").First(&adminUser).RowsAffected == 0 {
 		initialPassword := "admin"
 		if os.Getenv("APP_ENV") == "production" {
 			initialPassword = util.PasswordGenerator(30)
@@ -31,18 +33,20 @@ func AuthInit() {
 		}
 
 		if db.Create(&domain.User{
+			TenantID: "SYSTEM",
 			Username: "admin",
 			Password: hashed,
 			Role: domain.Role{
-				Name: "admin",
+				TenantID: "SYSTEM",
+				Name:     "superadmin",
 			},
 		}).Error != nil {
-			log.Fatalf("Error creating admin user: %v\n", err)
+			log.Fatalf("Error creating system admin user: %v\n", err)
 			panic(1)
 		}
-		log.Println("User and Role 'admin' created")
+		log.Println("System admin user created")
 		log.Printf("Initial Password: '%s'", initialPassword)
-	} else if db.Where("username = ?", "admin").First(&adminUser).RowsAffected == 1 && os.Getenv("APP_ENV") != "production" {
+	} else if os.Getenv("APP_ENV") != "production" {
 		log.Println("-------------------------------------------")
 		log.Println()
 		log.Println("NON PRODUCTION ENVIRONMENT")
@@ -55,6 +59,36 @@ func AuthInit() {
 			log.Fatalf("Error saving admin user: %v\n", err)
 		}
 	} else {
-		log.Println("User and Role 'admin' already exist")
+		log.Println("System admin user already exists")
+	}
+
+	// Seed default tenant admin if a default tenant exists
+	if database.DefaultTenantID != "" {
+		var tenantAdmin domain.User
+		if db.Where("tenant_id = ? AND username = ?", database.DefaultTenantID, "admin").First(&tenantAdmin).RowsAffected == 0 {
+			initialPassword := "admin"
+			if os.Getenv("APP_ENV") == "production" {
+				initialPassword = util.PasswordGenerator(30)
+			}
+
+			hashed, err := util.HashPassword(initialPassword)
+			if err != nil {
+				log.Fatalf("Error hashing password: %v\n", err)
+			}
+
+			if err := db.Create(&domain.User{
+				TenantID: database.DefaultTenantID,
+				Username: "admin",
+				Password: hashed,
+				Role: domain.Role{
+					TenantID: database.DefaultTenantID,
+					Name:     "tenant_admin",
+				},
+			}).Error; err != nil {
+				log.Printf("Warning: could not create default tenant admin: %v\n", err)
+			} else {
+				log.Printf("Default tenant admin created (password: '%s')\n", initialPassword)
+			}
+		}
 	}
 }

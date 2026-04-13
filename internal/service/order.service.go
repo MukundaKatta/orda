@@ -32,8 +32,8 @@ func NewOrderService(
 	}
 }
 
-func (s *OrderService) GetOrderViewsForRole(ctx context.Context, roleid string) ([]*ports.OrderView, error) {
-	views, err := s.viewRepo.ReadByRoleId(ctx, roleid)
+func (s *OrderService) GetOrderViewsForRole(ctx context.Context, tenantID, roleid string) ([]*ports.OrderView, error) {
+	views, err := s.viewRepo.ReadByRoleId(ctx, tenantID, roleid)
 	if err != nil {
 		return nil, err
 	}
@@ -52,9 +52,9 @@ func (s *OrderService) GetOrderViewsForRole(ctx context.Context, roleid string) 
 	return v, nil
 }
 
-func (s *OrderService) GetOrderProducts(ctx context.Context, viewid string) (ports.OrderProductsMap, error) {
+func (s *OrderService) GetOrderProducts(ctx context.Context, tenantID, viewid string) (ports.OrderProductsMap, error) {
 
-	view, err := s.viewRepo.ReadByID(ctx, viewid)
+	view, err := s.viewRepo.ReadByID(ctx, tenantID, viewid)
 	if err != nil {
 		return nil, err
 	}
@@ -86,8 +86,8 @@ func (s *OrderService) GetOrderProducts(ctx context.Context, viewid string) (por
 	return productsMap, nil
 }
 
-func (s *OrderService) GetOrderViewProducts(ctx context.Context, viewid string) (*ports.OrderViewProducts, error) {
-	view, err := s.viewRepo.ReadByID(ctx, viewid)
+func (s *OrderService) GetOrderViewProducts(ctx context.Context, tenantID, viewid string) (*ports.OrderViewProducts, error) {
+	view, err := s.viewRepo.ReadByID(ctx, tenantID, viewid)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (s *OrderService) GetOrderViewProducts(ctx context.Context, viewid string) 
 	for _, vp := range vps {
 		if vp.Product.Active {
 			groupId := vp.Product.ProductGroupID
-			d, _ := s.prRepo.GetDeposit(ctx, groupId)
+			d, _ := s.prRepo.GetDeposit(ctx, tenantID, groupId)
 			if d != nil && d.Active {
 				data.GroupDepositMap[groupId] = ports.ViewProductResponse{
 					ProductResponse: ports.ProductResponse{

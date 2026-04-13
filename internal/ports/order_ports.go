@@ -19,9 +19,9 @@ type OrderViewProducts struct {
 }
 
 type IOrderService interface {
-	GetOrderViewsForRole(ctx context.Context, roleid string) ([]*OrderView, error)
-	GetOrderProducts(ctx context.Context, viewid string) (OrderProductsMap, error)
-	GetOrderViewProducts(ctx context.Context, viewid string) (*OrderViewProducts, error)
+	GetOrderViewsForRole(ctx context.Context, tenantID, roleid string) ([]*OrderView, error)
+	GetOrderProducts(ctx context.Context, tenantID, viewid string) (OrderProductsMap, error)
+	GetOrderViewProducts(ctx context.Context, tenantID, viewid string) (*OrderViewProducts, error)
 }
 
 type IOrderHandlers interface {

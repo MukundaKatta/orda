@@ -15,6 +15,7 @@ const (
        		SUM(t.total_credit) / 100 AS total_credit_amount
         FROM transactions AS t
         WHERE t.deleted_at IS NULL
+		  AND t.tenant_id = ?
 		  AND t.created_at >= ?   -- from …
 		  AND t.created_at <  ?   -- to … (exclusive upper bound)
 		GROUP BY t.payment_option
@@ -24,6 +25,7 @@ const (
 	Q_get_product_quantity_for_date_range = `
 		WITH params AS (
 	    SELECT
+	        ? AS tenant,
 	        DATE(?) AS start_day,
 	        DATE(?) AS end_day,
 	        ? AS product_id
@@ -32,7 +34,8 @@ const (
 		    SELECT DISTINCT DATE(DATE_SUB(t.created_at, INTERVAL 6 HOUR)) AS day
 		    FROM transactions AS t
 		    CROSS JOIN params p
-		    WHERE DATE(DATE_SUB(t.created_at, INTERVAL 6 HOUR))
+		    WHERE t.tenant_id = p.tenant
+		      AND DATE(DATE_SUB(t.created_at, INTERVAL 6 HOUR))
 		          BETWEEN p.start_day AND p.end_day
 		),
 		product_totals AS (
@@ -42,7 +45,8 @@ const (
 		    FROM transactions AS t
 		    JOIN transaction_items AS ti ON ti.transaction_id = t.id
 		    CROSS JOIN params p
-		    WHERE ti.product_id = p.product_id
+		    WHERE t.tenant_id = p.tenant
+		      AND ti.product_id = p.product_id
 		      AND DATE(DATE_SUB(t.created_at, INTERVAL 6 HOUR))
 		          BETWEEN p.start_day AND p.end_day
 		    GROUP BY DATE(DATE_SUB(t.created_at, INTERVAL 6 HOUR))
@@ -65,6 +69,7 @@ const (
     		COUNT(*) AS transactions_in_window
 		FROM transactions AS t
 		WHERE t.deleted_at IS NULL
+			AND t.tenant_id = ?
 			AND YEAR(t.created_at) = ?
 		GROUP BY reporting_day
 		ORDER BY reporting_day;
@@ -83,6 +88,7 @@ const (
 		SELECT DISTINCT DATE(DATE_SUB(created_at, INTERVAL 6 HOUR)) AS transaction_day
   		FROM transactions
 		WHERE created_at IS NOT NULL
+			AND tenant_id = ?
 			AND ((? IS NULL OR DATE(created_at) >= ?)
 		     AND (? IS NULL OR DATE(created_at) <= ?))
 		ORDER BY transaction_day;
@@ -104,6 +110,7 @@ const (
 		JOIN products AS p ON p.id = ti.product_id
 		WHERE t.deleted_at IS NULL
 		  AND p.deleted_at IS NULL
+		  AND t.tenant_id = ?
 		  AND t.created_at >= ?       -- start date
 		  AND t.created_at <  ?       -- end date (exclusive keeps year boundaries clean)
 		GROUP BY product_name, product_desc
@@ -116,7 +123,8 @@ const (
 		  SUM(transactions.total) AS sum
 		FROM
 		  transactions
-		WHERE created_at BETWEEN ? AND ?
+		WHERE tenant_id = ?
+		  AND created_at BETWEEN ? AND ?
 		GROUP BY
 		  transactions.payment_option
 		ORDER BY
@@ -136,6 +144,7 @@ const (
 		    products p ON ti.product_id = p.id
 		WHERE
 		    t.deleted_at IS NULL AND
+		    t.tenant_id = ? AND
       		(DATE(t.created_at) = DATE(?)) AND
 		    (p.deposit = FALSE OR p.deposit IS NULL)
 		GROUP BY
@@ -157,6 +166,7 @@ const (
 		    products p ON ti.product_id = p.id
 		WHERE
 		    t.deleted_at IS NULL AND
+		    t.tenant_id = ? AND
 			(t.created_at BETWEEN ? AND ?) AND
 		    (p.deposit = FALSE OR p.deposit IS NULL)
 		GROUP BY
@@ -174,6 +184,7 @@ const (
 		  transactions t
 		LEFT JOIN views AS v ON t.view_id = v.id
 		WHERE
+		    t.tenant_id = ? AND
 			(t.created_at BETWEEN ? AND ?)
 		GROUP BY
 		  v.name
@@ -186,6 +197,7 @@ const (
 			DATE(created_at) AS unique_date,
 			COUNT(*) AS entry_count
 		FROM transactions
+		WHERE tenant_id = ?
 		GROUP BY unique_date
 		ORDER BY unique_date;
 	`
@@ -193,10 +205,12 @@ const (
 	Q_transaction_nearest_timestamp = `
 		SELECT *
 		FROM transactions
-		WHERE DATE(created_at) = (
+		WHERE tenant_id = ?
+		  AND DATE(created_at) = (
 			SELECT DATE(created_at)
 			FROM transactions
-			WHERE created_at > CURDATE()
+			WHERE tenant_id = ?
+			  AND created_at > CURDATE()
 			ORDER BY created_at DESC
 			LIMIT 1
 		)
@@ -211,6 +225,7 @@ const (
 	JOIN products p ON ti.product_id = p.id
 	JOIN transactions t ON ti.transaction_id = t.id
 	WHERE
+		t.tenant_id = ? AND
 		p.deposit = 1 AND
 		(t.created_at BETWEEN ? AND ?)
 	`
