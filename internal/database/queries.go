@@ -204,15 +204,36 @@ const (
 
 	Q_transaction_deposits = `
 	SELECT
-		SUM(CASE WHEN qty > 0 THEN qty ELSE 0 END) deposit_in,
-		SUM(CASE WHEN qty < 0 THEN qty ELSE 0 END) deposit_out,
-		SUM(qty) deposit_sum
+		COALESCE(SUM(CASE WHEN qty > 0 THEN qty ELSE 0 END), 0) AS deposit_in,
+		COALESCE(SUM(CASE WHEN qty < 0 THEN qty ELSE 0 END), 0) AS deposit_out,
+		COALESCE(SUM(qty), 0) AS deposit_sum
 	FROM transaction_items ti
 	JOIN products p ON ti.product_id = p.id
 	JOIN transactions t ON ti.transaction_id = t.id
 	WHERE
 		p.deposit = 1 AND
 		(t.created_at BETWEEN ? AND ?)
+	`
+
+	Q_products_per_view_for_date_range = `
+		SELECT
+			v.id AS view_id,
+			v.name AS view_name,
+			p.id AS product_id,
+			p.name AS product_name,
+			p.desc AS product_desc,
+			COALESCE(SUM(ti.qty), 0) AS total_qty,
+			COALESCE(SUM(ti.qty * ti.price) / 100, 0) AS total_amount
+		FROM transactions AS t
+		JOIN transaction_items AS ti ON ti.transaction_id = t.id
+		JOIN views AS v ON v.id = t.view_id
+		JOIN products AS p ON p.id = ti.product_id
+		WHERE t.deleted_at IS NULL
+			AND p.deleted_at IS NULL
+			AND t.created_at >= ?
+			AND t.created_at <  ?
+		GROUP BY v.id, v.name, p.id, p.name, p.desc
+		ORDER BY v.name, total_qty DESC;
 	`
 )
 

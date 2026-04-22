@@ -77,3 +77,11 @@ func (s *StatisticsService) GetPaymentOptionsForDateRange(ctx context.Context, s
 
 	return result, nil
 }
+
+func (s *StatisticsService) GetProductsPerViewForDateRange(ctx context.Context, startDate, endDate time.Time) (ports.ProductsPerViewForDateRange, error) {
+	return s.repo.GetProductsPerViewForDateRange(ctx, startDate, endDate)
+}
+
+func (s *StatisticsService) GetDepositFlow(ctx context.Context, startDate, endDate time.Time) (*ports.DepositFlow, error) {
+	return s.repo.GetDepositFlow(ctx, startDate, endDate)
+}

@@ -52,6 +52,38 @@ export interface PaymentOptionsStatResponse {
   to: Date;
 }
 
+export interface ProductInView {
+  product_id: string;
+  product: string;
+  desc: string;
+  total_qty: number;
+  total_amount: number;
+}
+
+export interface ProductsPerView {
+  view_id: string;
+  view_name: string;
+  products: ProductInView[];
+}
+
+export interface ProductsPerViewResponse {
+  data: ProductsPerView[] | null;
+  from: Date;
+  to: Date;
+}
+
+export interface DepositFlow {
+  deposit_in: number;
+  deposit_out: number;
+  deposit_net: number;
+}
+
+export interface DepositFlowResponse {
+  data: DepositFlow | null;
+  from: Date;
+  to: Date;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -145,6 +177,32 @@ export class StatisticsService {
       {
         params,
       },
+    );
+  }
+
+  public getProductsPerView(from?: Date, to?: Date) {
+    const params = new HttpParams({
+      fromObject: {
+        ...(from ? { from: formatISOWithOffset(from) } : {}),
+        ...(to ? { to: formatISOWithOffset(to) } : {}),
+      },
+    });
+    return this.httpClient.get<ProductsPerViewResponse>(
+      `${this.HOST}${API_ENDPOINTS.STATISTICS}/views/products`,
+      { params },
+    );
+  }
+
+  public getDepositFlow(from?: Date, to?: Date) {
+    const params = new HttpParams({
+      fromObject: {
+        ...(from ? { from: formatISOWithOffset(from) } : {}),
+        ...(to ? { to: formatISOWithOffset(to) } : {}),
+      },
+    });
+    return this.httpClient.get<DepositFlowResponse>(
+      `${this.HOST}${API_ENDPOINTS.STATISTICS}/deposits`,
+      { params },
     );
   }
 }

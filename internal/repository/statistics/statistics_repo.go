@@ -39,6 +39,8 @@ func (r *StatisticsRepo) prepareStatements() error {
 		"getProductQuantityForDateRange": database.Q_get_product_quantity_for_date_range,
 		"getPaymentOptionsForDateRange":  database.Q_get_payment_options_for_date_range,
 		"getTransactionDates":            database.Q_get_transaction_dates2,
+		"getProductsPerViewForDateRange": database.Q_products_per_view_for_date_range,
+		"getDepositFlow":                 database.Q_transaction_deposits,
 	}
 	for name, query := range statements {
 		stmt, err := r.db.Prepare(query)
@@ -171,4 +173,58 @@ func (r *StatisticsRepo) GetPaymentOptionsForDateRange(ctx context.Context, star
 	}
 
 	return results, nil
+}
+
+func (r *StatisticsRepo) GetProductsPerViewForDateRange(ctx context.Context, startDate, endDate time.Time) (ports.ProductsPerViewForDateRange, error) {
+	rows, err := r.stmts["getProductsPerViewForDateRange"].QueryContext(ctx, startDate, endDate)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query products per view for date range: %w", err)
+	}
+	defer rows.Close()
+
+	results := make(ports.ProductsPerViewForDateRange, 0)
+	var current *ports.ProductsPerView
+
+	for rows.Next() {
+		var (
+			viewID      string
+			viewName    string
+			productID   string
+			productName string
+			productDesc string
+			totalQty    int64
+			totalAmount float64
+		)
+		if err := rows.Scan(&viewID, &viewName, &productID, &productName, &productDesc, &totalQty, &totalAmount); err != nil {
+			return nil, fmt.Errorf("failed to scan products per view row: %w", err)
+		}
+		if current == nil || current.ViewID != viewID {
+			current = &ports.ProductsPerView{
+				ViewID:   viewID,
+				ViewName: viewName,
+				Products: make([]*ports.ProductInView, 0),
+			}
+			results = append(results, current)
+		}
+		current.Products = append(current.Products, &ports.ProductInView{
+			ProductID:   productID,
+			Product:     productName,
+			Desc:        productDesc,
+			TotalQty:    totalQty,
+			TotalAmount: totalAmount,
+		})
+	}
+
+	return results, nil
+}
+
+func (r *StatisticsRepo) GetDepositFlow(ctx context.Context, startDate, endDate time.Time) (*ports.DepositFlow, error) {
+	row := r.stmts["getDepositFlow"].QueryRowContext(ctx, startDate, endDate)
+
+	var flow ports.DepositFlow
+	if err := row.Scan(&flow.DepositIn, &flow.DepositOut, &flow.DepositNet); err != nil {
+		return nil, fmt.Errorf("failed to scan deposit flow: %w", err)
+	}
+
+	return &flow, nil
 }

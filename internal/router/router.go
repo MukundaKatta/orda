@@ -171,4 +171,6 @@ func (s *Server) SetupRoutes(app *fiber.App) {
 	stats.Get("/products/qty", s.statisticsHandlers.GetProductsQtyForDateRange)
 	// stats.Get("/products/:id/qty", s.statisticsHandlers.GetProductQtyForDateRange)
 	stats.Get("/paymentoptions", s.statisticsHandlers.GetPaymentOptionsForDateRange)
+	stats.Get("/views/products", s.statisticsHandlers.GetProductsPerViewForDateRange)
+	stats.Get("/deposits", s.statisticsHandlers.GetDepositFlow)
 }

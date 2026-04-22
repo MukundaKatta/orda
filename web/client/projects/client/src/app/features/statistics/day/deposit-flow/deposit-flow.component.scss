@@ -1,0 +1,28 @@
+:host {
+  display: block;
+  margin: 1.5rem;
+}
+
+.deposit-flow {
+  &__title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--metric-card-color, #1e293b);
+    margin-bottom: 1rem;
+  }
+
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 1.2rem;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: #9ca3af;
+  }
+}

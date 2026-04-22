@@ -1,0 +1,32 @@
+<div class="deposit-flow">
+  <h3 class="deposit-flow__title">Pfandfluss</h3>
+
+  @if (hasData()) {
+    @let f = flow()!;
+    <div class="deposit-flow__cards">
+      <orda-metric-card
+        [label]="'Ausgabe'"
+        [value]="f.deposit_in.toString()"
+        [unit]="'Stk.'"
+        [loading]="loading()"
+      />
+      <orda-metric-card
+        [label]="'Rückgabe'"
+        [value]="(-f.deposit_out).toString()"
+        [unit]="'Stk.'"
+        [loading]="loading()"
+      />
+      <orda-metric-card
+        [label]="'Netto'"
+        [value]="f.deposit_net.toString()"
+        [unit]="'Stk.'"
+        [loading]="loading()"
+      />
+    </div>
+  } @else {
+    <div class="deposit-flow__empty">
+      <mat-icon class="text-4xl h-10 w-10 mb-2">search_off</mat-icon>
+      <p>Keine Pfandbewegungen gefunden.</p>
+    </div>
+  }
+</div>

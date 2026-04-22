@@ -1,0 +1,52 @@
+<div class="products-per-view">
+  <h3 class="products-per-view__title">Produkte pro Ansicht</h3>
+
+  @if (loading()) {
+    <div class="products-per-view__loading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+  } @else if (views().length === 0) {
+    <div class="products-per-view__empty">
+      <mat-icon class="text-4xl h-10 w-10 mb-2">search_off</mat-icon>
+      <p>Keine Daten gefunden.</p>
+    </div>
+  } @else {
+    <mat-accordion multi>
+      @for (view of views(); track view.view_id) {
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ view.view_name }}</mat-panel-title>
+            <mat-panel-description>
+              <span class="view-meta">{{ viewQty(view) }} Stk.</span>
+              <span class="view-meta">{{ viewTotal(view) | number: '1.2-2' }} &euro;</span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <table class="products-per-view__table">
+            <thead>
+              <tr>
+                <th class="col-product">Produkt</th>
+                <th class="col-qty">Menge</th>
+                <th class="col-amount">Umsatz</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of view.products; track product.product_id) {
+                <tr>
+                  <td class="col-product">
+                    <span class="product-name">{{ product.product }}</span>
+                    @if (product.desc) {
+                      <span class="product-desc">{{ product.desc }}</span>
+                    }
+                  </td>
+                  <td class="col-qty">{{ product.total_qty }}</td>
+                  <td class="col-amount">{{ product.total_amount | number: '1.2-2' }} &euro;</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+  }
+</div>
