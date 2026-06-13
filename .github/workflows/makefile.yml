@@ -39,7 +39,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         if: github.ref_type == 'tag'
         with:
           context: .
@@ -50,7 +50,7 @@ jobs:
             NODE_VERSION=${{ matrix.node-version }}
             BUILD=${{ github.ref_name }}
       - name: Build and push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         if: ${{ github.event_name == 'pull_request' }}
         with:
           context: .
